@@ -30,13 +30,16 @@ export function ProfileFooter({ collapsed, onNavigate }: Readonly<ProfileFooterP
           onMouseEnter={() => {
             prefetchRoute("/profile");
           }}
-          aria-label={t("shell:perfil_value", { p0: name })}
           className={cn(profileLinkClasses(isActive), collapsed && "justify-center")}
         >
           <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
             {userInitials(user)}
           </div>
-          {!collapsed && <ProfileSummary user={user} name={name} />}
+          {collapsed ? (
+            <span className="sr-only">{t("shell:perfil_value", { p0: name })}</span>
+          ) : (
+            <ProfileSummary user={user} name={name} />
+          )}
         </NavLink>
       </Tooltip>
     </div>
