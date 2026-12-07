@@ -50,6 +50,7 @@ Variables de entorno
 EMAIL / PASS      cuenta seed autenticada (default ``user@genova.ai``)
 ADMIN_EMAIL/PASS  cuenta administradora para sembrar y para los endpoints admin
 LOAD_COSTOSOS     1 activa generación/regeneración/agentes/uploads (default 0)
+ORIGIN            Origin que se envía en las escrituras (default http://localhost:4200)
 """
 
 import os
@@ -66,6 +67,9 @@ SEED_PASS = os.getenv("PASS", "user1234password")
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@genova.ai")
 ADMIN_PASS = os.getenv("ADMIN_PASS", "admin1234password")
 LOAD_COSTOSOS = os.getenv("LOAD_COSTOSOS", "0") == "1"
+# El backend rechaza con 403 las escrituras autenticadas por cookie que no traen
+# un Origin permitido (check_cookie_csrf). Por defecto, el frontend_url del backend.
+ORIGEN = os.getenv("ORIGIN", "http://localhost:4200")
 
 MARCA = "[carga]"  # prefijo de todo lo que crea esta suite, para poder limpiarlo
 UUID_CERO = "00000000-0000-0000-0000-000000000000"
@@ -91,6 +95,7 @@ def _fijar_cookie(client, response) -> None:
         token = match.group(1) if match else None
     if token:
         client.cookies.set("genova_token", token, path="/")
+    client.headers["Origin"] = ORIGEN
 
 
 # ---------------------------------------------------------------------------
