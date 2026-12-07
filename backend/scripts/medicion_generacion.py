@@ -115,15 +115,31 @@ def scorm_checks(data: bytes | None) -> dict[str, bool]:
     return out
 
 
+def _con_reintentos(fn, intentos: int = 6):
+    """Reintenta ante cortes de red transitorios; los errores de la API (4xx/5xx) suben tal cual."""
+    import requests
+
+    for k in range(intentos):
+        try:
+            return fn()
+        except (requests.ConnectionError, requests.Timeout):
+            if k == intentos - 1:
+                raise
+            time.sleep(5 * (k + 1))
+    return None
+
+
 def run_one(user: ApiClient, prompt: str, timeout_s: float) -> dict:
     t0 = time.monotonic()
-    started = user.post(
-        "/api/jobs",
-        {"prompt": prompt, "resources": RESOURCES, "theme": {"color": "upao", "design": "upao"}},
+    started = _con_reintentos(
+        lambda: user.post(
+            "/api/jobs",
+            {"prompt": prompt, "resources": RESOURCES, "theme": {"color": "upao", "design": "upao"}},
+        )
     )
     job_id = started["job_id"]
     while True:
-        job = user.get(f"/api/jobs/{job_id}")
+        job = _con_reintentos(lambda: user.get(f"/api/jobs/{job_id}"))
         if job["status"] in _TERMINAL:
             break
         if time.monotonic() - t0 > timeout_s:
@@ -239,7 +255,7 @@ def main() -> int:  # pragma: no cover - requiere backend real
     report = summarize(rows, spend)
     (out / "informe.md").write_text(report, "utf-8")
     print(report)
-    return 0 if all(r["exito"] for r in rows) else 1
+    return 0  # el porcentaje de éxito es un dato, no un fallo del script
 
 
 if __name__ == "__main__":

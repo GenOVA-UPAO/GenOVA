@@ -97,8 +97,14 @@ jobs:
         env:
           N: ${{ github.event.inputs.n || '5' }}
           OFFSET: ${{ github.event.inputs.offset || '0' }}
-        run: python -m scripts.medicion_generacion --base-url http://localhost:8000 --n "$N" --offset "$OFFSET" --out-dir "$GITHUB_WORKSPACE/medicion-out" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail
+          python -m scripts.medicion_generacion --base-url http://localhost:8000 --n "$N" --offset "$OFFSET" --out-dir "$GITHUB_WORKSPACE/medicion-out" | tee -a "$GITHUB_STEP_SUMMARY"
         working-directory: backend
+
+      - name: Cola del log del backend
+        if: always()
+        run: tail -n 60 /tmp/backend.log
 
       - uses: actions/upload-artifact@v7
         if: always()
