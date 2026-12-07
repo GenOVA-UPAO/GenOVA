@@ -7,7 +7,7 @@
 | Lint frontend | `pnpm lint` | ESLint del frontend (`frontend/eslint.config.js`). |
 | Unit BDD (cucumber-js) | `pnpm test:unit` | Steps unit puros (validadores, view-models, libs) contra `tests/steps/unit/**`. |
 | E2E (playwright-bdd) | `pnpm test:e2e` | `tests/features/e2e/*.feature`, `features/auth/HU-008_login.feature` y `features/roles/HU-018_crear-rol.feature`. |
-| A11y (axe-core) | `pnpm test:a11y` | Auditoría WCAG 2.1 A/AA; requiere el mismo backend/frontend que e2e. |
+| A11y (axe-core) | `pnpm test:a11y` | Auditoría WCAG 2.0 A/AA; requiere el mismo backend/frontend que e2e. |
 | Lighthouse | `pnpm test:lighthouse` | Rendimiento (FCP/LCP/TBT/CLS) por ruta en móvil y escritorio, sobre build de producción con API stub. No necesita backend. |
 | Carga (JMeter/Locust) | ver `tests/load/` | Pruebas de carga contra un entorno propio. |
 | Smoke manual | `tests/playwright-smoke/SMOKE_TESTS.md` | Guion manual con playwright-cli contra local/producción. |
