@@ -1,0 +1,85 @@
+Salida de tests/load/check_thresholds.py (compuerta RN-001, P90 <= 278 ms por etiqueta) en la corrida 47740060606.
+Locust local	Gate RN-001 (P90 <= 278 ms, solo modo local)	﻿2026-12-07T03:10:01.3792872Z ##[group]Run python tests/load/check_thresholds.py tests/load/report_stats.csv | tee -a "$GITHUB_STEP_SUMMARY"
+[OK ] P90       29 ms  DELETE DELETE /api/ovas/{ova_id}
+[OK ] P90       33 ms  DELETE DELETE /api/ovas/{ova_id}/chat/{message_id}
+[OK ] P90       31 ms  DELETE DELETE /api/uploads/temp/{upload_id}
+[OK ] P90       30 ms  DELETE DELETE /api/users/links/admin/{link_id}
+[OK ] P90       32 ms  DELETE DELETE /api/users/me/links/{link_id}
+[OK ] P90       17 ms  GET GET /api/admin/llm-config
+[OK ] P90       37 ms  GET GET /api/admin/nodes-config
+[OK ] P90       77 ms  GET GET /api/admin/platform-config
+[OK ] P90       21 ms  GET GET /api/admin/registration-mode
+[OK ] P90        4 ms  GET GET /api/agents/elaborate/recursos
+[OK ] P90        3 ms  GET GET /api/agents/engage/recursos
+[OK ] P90        4 ms  GET GET /api/agents/evaluate/recursos
+[OK ] P90        3 ms  GET GET /api/agents/explain/recursos
+[OK ] P90        3 ms  GET GET /api/agents/explore/recursos
+[OK ] P90        3 ms  GET GET /api/agents/health
+[OK ] P90       20 ms  GET GET /api/auth/me
+[OK ] P90       17 ms  GET GET /api/db/health
+[OK ] P90        4 ms  GET GET /api/health
+[OK ] P90       23 ms  GET GET /api/jobs (buscar)
+[OK ] P90       19 ms  GET GET /api/jobs/{job_id}
+[OK ] P90       20 ms  GET GET /api/jobs/{job_id}/resources/{resource_id}/content
+[OK ] P90       33 ms  GET GET /api/ovas
+[OK ] P90       27 ms  GET GET /api/ovas (buscar)
+[OK ] P90        2 ms  GET GET /api/ovas/health
+[OK ] P90       18 ms  GET GET /api/ovas/llm-options
+[OK ] P90       25 ms  GET GET /api/ovas/papelera
+[OK ] P90       20 ms  GET GET /api/ovas/papelera/count
+[OK ] P90       25 ms  GET GET /api/ovas/{ova_id}/chat
+[OK ] P90       38 ms  GET GET /api/ovas/{ova_id}/download
+[OK ] P90       37 ms  GET GET /api/ovas/{ova_id}/editar
+[OK ] P90       38 ms  GET GET /api/ovas/{ova_id}/export-scorm
+[OK ] P90       30 ms  GET GET /api/ovas/{ova_id}/fases/{fase_id}/versiones
+[OK ] P90       32 ms  GET GET /api/ovas/{ova_id}/regenerar/{job_id}/progress
+[OK ] P90       32 ms  GET GET /api/ovas/{ova_id}/scorm
+[OK ] P90       24 ms  GET GET /api/ovas/{ova_id}/versiones
+[OK ] P90       36 ms  GET GET /api/ovas/{ova_id}/versiones/diff
+[OK ] P90       20 ms  GET GET /api/rag/chunks/by-upload/{upload_id}
+[OK ] P90       19 ms  GET GET /api/rag/chunks/by-upload/{upload_id} (RAG)
+[OK ] P90       15 ms  GET GET /api/rag/health
+[OK ] P90       20 ms  GET GET /api/roles
+[OK ] P90        5 ms  GET GET /api/scorm/health
+[OK ] P90        4 ms  GET GET /api/uploads/health
+[OK ] P90       45 ms  GET GET /api/uploads/temp
+[OK ] P90       29 ms  GET GET /api/users
+[OK ] P90       50 ms  GET GET /api/users/analytics
+[OK ] P90       28 ms  GET GET /api/users/links/admin
+[OK ] P90       16 ms  GET GET /api/users/me/api-keys
+[OK ] P90       16 ms  GET GET /api/users/me/enabled-models
+[OK ] P90       24 ms  GET GET /api/users/me/image-models
+[OK ] P90       26 ms  GET GET /api/users/me/links
+[OK ] P90       56 ms  GET GET /api/users/me/llm-settings
+[OK ] P90       15 ms  GET GET /api/users/me/ova-settings
+[OK ] P90       15 ms  GET GET /api/users/me/resource-configs
+[OK ] P90        3 ms  GET GET /health
+[OK ] P90       38 ms  PATCH PATCH /api/ovas/{ova_id}/chat/{message_id}
+[OK ] P90       46 ms  PATCH PATCH /api/ovas/{ova_id}/fases/reorder
+[OK ] P90       91 ms  PATCH PATCH /api/ovas/{ova_id}/fases/{fase_id}
+[OK ] P90       26 ms  PATCH PATCH /api/ovas/{ova_id}/metadata
+[OK ] P90       28 ms  PATCH PATCH /api/ovas/{ova_id}/restaurar
+[OK ] P90       43 ms  PATCH PATCH /api/users/me
+[OK ] P90       30 ms  PATCH PATCH /api/users/me/theme
+[OK ] P90       49 ms  PATCH PATCH /api/users/{user_id}/status
+[OK ] P90       33 ms  POST POST /api/auth/forgot-password
+[OK ] P90      250 ms  POST POST /api/auth/login
+[FAIL] P90      380 ms  POST POST /api/auth/login (on_start)
+[OK ] P90      260 ms  POST POST /api/auth/register
+[OK ] P90       15 ms  POST POST /api/auth/resend-verification
+[OK ] P90       16 ms  POST POST /api/auth/reset-password
+[OK ] P90       15 ms  POST POST /api/auth/verify-email
+[OK ] P90       29 ms  POST POST /api/ovas/lote/papelera
+[OK ] P90       29 ms  POST POST /api/ovas/lote/restaurar
+[OK ] P90       47 ms  POST POST /api/ovas/save
+[OK ] P90       39 ms  POST POST /api/ovas/{ova_id}/chat
+[OK ] P90      110 ms  POST POST /api/ovas/{ova_id}/duplicar
+[OK ] P90       28 ms  POST POST /api/ovas/{ova_id}/fases/{fase_id}/versiones/{mvid}/revert
+[OK ] P90       58 ms  POST POST /api/ovas/{ova_id}/versiones/{version_id}/revert
+[OK ] P90       95 ms  POST POST /api/uploads/temp (RAG)
+[OK ] P90       24 ms  POST POST /api/users/me/links/accept
+[FAIL] P90      280 ms  POST POST /api/users/me/links/code
+[FAIL] P90      280 ms  POST POST /api/users/me/links/{link_id}/resend
+[OK ] P90       38 ms  POST POST /api/users/{user_id}/unlock
+Total: 5112 requests, 0 fallos (0.00%)
+[FAIL] Umbrales RN-001 incumplidos:
