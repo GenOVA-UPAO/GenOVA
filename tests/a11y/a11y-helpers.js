@@ -18,7 +18,7 @@ export async function analyze(page) {
   // heading ya existe en el DOM. Sin esta espera, axe-core mide un frame
   // intermedio y reporta contraste de color falso-positivo.
   await page.waitForTimeout(900)
-  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
 }
 
 export function logViolations(results) {

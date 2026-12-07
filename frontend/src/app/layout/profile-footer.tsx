@@ -30,10 +30,14 @@ export function ProfileFooter({ collapsed, onNavigate }: Readonly<ProfileFooterP
           onMouseEnter={() => {
             prefetchRoute("/profile");
           }}
-          aria-label={t("shell:perfil_value", { p0: name })}
+          // Expandido, el nombre accesible es el texto visible (WCAG 2.5.3).
+          aria-label={collapsed ? t("shell:perfil_value", { p0: name }) : undefined}
           className={cn(profileLinkClasses(isActive), collapsed && "justify-center")}
         >
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+          <div
+            aria-hidden="true"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
+          >
             {userInitials(user)}
           </div>
           {!collapsed && <ProfileSummary user={user} name={name} />}
