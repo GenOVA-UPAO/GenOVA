@@ -83,20 +83,8 @@ CATALOG_ENTRIES = [
         "active": True,
         "modality": "text",
     },
-    # Laguna S 2.1 :free (Poolside) y Qwen3.8 27B :free salieron de OpenRouter
-    # (2026-11, GET /api/v1/models): el refresco los marcaba «model not found in API».
-    {
-        "provider": "openrouter",
-        "model_id": "google/gemini-2.5-flash",
-        "label": "Gemini 2.5 Flash (OpenRouter)",
-        "task": "codigo",
-        "pricing": None,
-        "context_length": None,
-        "active": True,
-        "modality": "multimodal",
-        "notes": "Rápido (flash, sin thinking pesado), buen HTML/diseño. "
-        "Alternativa veloz a MiniMax M3 a precio similar.",
-    },
+    # Laguna S 2.1 :free (Poolside), Qwen3.8 27B :free y Gemini 2.5 Flash salieron de
+    # OpenRouter (GET /api/v1/models): el refresco los marcaba «model not found in API».
     {
         "provider": "openrouter",
         "model_id": "openai/gpt-5.1-codex-mini",
