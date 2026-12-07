@@ -64,6 +64,9 @@ def _local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
+ROTAS: list[str] = []  # diagnóstico: referencias locales que no existen en el paquete
+
+
 def scorm_checks(data: bytes | None) -> dict[str, bool]:
     """Comprobaciones estructurales automáticas de un paquete SCORM 1.2."""
     names: set[str] = set()
@@ -110,6 +113,8 @@ def scorm_checks(data: bytes | None) -> dict[str, bool]:
             target = posixpath.normpath(posixpath.join(posixpath.dirname(n), ref.split("?")[0]))
             if target not in names:
                 broken += 1
+                if len(ROTAS) < 12:
+                    ROTAS.append(f"{n} -> {ref[:80]}")
     out["referencias_locales_resueltas"] = broken == 0
     out["recursos_html_presentes"] = sum(1 for n in names if n.startswith("resources/recurso_")) >= len(RESOURCES)
     return out
@@ -148,6 +153,7 @@ def run_one(user: ApiClient, prompt: str, timeout_s: float) -> dict:
         time.sleep(5)
     elapsed = time.monotonic() - t0
     done = sum(1 for r in job.get("resources", []) if r.get("status") == "done")
+    ROTAS.clear()
     scorm = None
     if job.get("ova_id"):
         try:
@@ -168,6 +174,7 @@ def run_one(user: ApiClient, prompt: str, timeout_s: float) -> dict:
             if r.get("status") != "done"
         ],
         "error": str(job.get("error") or "")[:200],
+        "rotas": list(ROTAS),
     }
 
 
@@ -207,6 +214,9 @@ def summarize(rows: list[dict], spend: dict) -> str:
             f"{r['segundos']} | {sum(s.values())}/{len(s)} | "
             f"{', '.join(k for k, v in s.items() if not v)} {' '.join(r.get('recursos_fallidos', []))} {r.get('error', '')} |"
         )
+    for r in rows[:2]:
+        if r.get("rotas"):
+            lines += ["", f"Referencias rotas en «{r['prompt']}»:"] + [f"- {x}" for x in r["rotas"]]
     return "\n".join(lines) + "\n"
 
 
