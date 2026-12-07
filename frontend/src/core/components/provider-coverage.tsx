@@ -10,6 +10,7 @@ export function ProviderCoverage({ covers }: Readonly<{ covers: readonly Coverag
   if (covers.length === 0) return null;
   return (
     <span
+      role="group"
       className="inline-flex flex-wrap gap-1"
       aria-label={t("shared:sirve_para_value", { p0: covers.map((c) => t(LABEL[c]).toLowerCase()).join(", ") })}
     >
