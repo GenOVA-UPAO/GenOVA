@@ -1,0 +1,109 @@
+name: Medición de generación (LLM real)
+
+# Mide con LLM real la generación de OVAs de seis recursos: éxito, tiempo,
+# gasto y conformidad SCORM 1.2 (comprobaciones estructurales automáticas).
+# Backend local dentro del job con base de datos efímera: no toca producción.
+#   gh workflow run medicion-generacion.yml -f n=30
+# En el PR que cambia este archivo o su script corre un piloto de 5.
+on:
+  workflow_dispatch:
+    inputs:
+      n:
+        description: 'Cantidad de OVAs a generar'
+        required: false
+        default: '30'
+      offset:
+        description: 'Índice del primer tema (0-29)'
+        required: false
+        default: '0'
+  pull_request:
+    paths:
+      - '.github/workflows/medicion-generacion.yml'
+      - 'backend/scripts/medicion_generacion.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medicion-generacion
+  cancel-in-progress: false
+
+jobs:
+  medicion:
+    name: Medición (LLM real)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: genova_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/genova_qa
+      JWT_SECRET: medicion-solo-para-github-actions-no-es-un-secreto-real
+      DB_POOL_SIZE: '5'
+      DB_MAX_OVERFLOW: '5'
+      RATE_LIMIT_ENABLED: '0'
+      EMAIL_VERIFICATION_ENABLED: '0'
+      AUTH_ACCEPT_BEARER: '1'
+      LLM_FAKE: '0'
+      OPENROUTER_API_KEY: ${{ secrets.QA_OPENROUTER_API_KEY }}
+      OVA_TEXT_BACKEND: router
+      OVA_DECISION_BACKEND: rules
+      LOCAL_IMAGE_URL: ''
+      OVA_MAX_GENERATED_IMAGES: '0'
+      LAYA_URL: ''
+      LANGSMITH_TRACING: 'false'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.11' }
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with: { enable-cache: true }
+
+      - name: Install backend deps
+        run: uv pip install --system -r requirements-dev.txt
+        working-directory: backend
+
+      - name: Pruebas del validador SCORM (sin red)
+        run: python -m pytest -q tests/test_medicion_generacion.py
+        working-directory: backend
+
+      - name: Start backend
+        run: uvicorn main:app --port 8000 > /tmp/backend.log 2>&1 &
+        working-directory: backend
+
+      - name: Wait for backend
+        run: |
+          for i in $(seq 1 40); do
+            curl -sf http://localhost:8000/health && echo "backend ready" && exit 0
+            sleep 5
+          done
+          cat /tmp/backend.log
+          exit 1
+
+      - name: Medición
+        env:
+          N: ${{ github.event.inputs.n || '5' }}
+          OFFSET: ${{ github.event.inputs.offset || '0' }}
+        run: python -m scripts.medicion_generacion --base-url http://localhost:8000 --n "$N" --offset "$OFFSET" --out-dir "$GITHUB_WORKSPACE/medicion-out" | tee -a "$GITHUB_STEP_SUMMARY"
+        working-directory: backend
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: medicion-generacion
+          path: |
+            medicion-out
+            /tmp/backend.log
