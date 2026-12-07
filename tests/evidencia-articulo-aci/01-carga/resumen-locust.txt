@@ -1,0 +1,13 @@
+Fuente: corrida 47740060606 del workflow «Load test (Locust)», rama test/carga-origin-csrf, commit 2c21fbf.
+https://github.com/GenOVA-UPAO/GenOVA/actions/runs/47740060606
+Configuración (log de la corrida): 25 usuarios (5 administradores y 20 usuarios), incorporación de 5 por segundo, duración 3 minutos (03:07:01 a 03:10:01 UTC),
+modo local (backend en el runner), LLM_FAKE=1, RATE_LIMIT_ENABLED=0, Locust 2.48.0.
+El job terminó en «failure» porque la compuerta RN-001 (P90 <= 278 ms por etiqueta) falló en 3 de 81 etiquetas (ver abajo); no hubo peticiones fallidas.
+
+== Estadísticas agregadas ==
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+         Aggregated                                                                      5112     0(0.00%) |     51       1     396     26 |   28.49        0.00
+
+== Percentiles agregados (ms) ==
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+         Aggregated                                                                             26     32     40     48    240    250    270    280    370    396    396   5112
