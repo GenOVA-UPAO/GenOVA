@@ -146,6 +146,12 @@ def run_one(user: ApiClient, prompt: str, timeout_s: float) -> dict:
         "segundos": round(elapsed, 1),
         "exito": job["status"] == "done" and done == len(RESOURCES),
         "scorm": scorm_checks(scorm),
+        "recursos_fallidos": [
+            f"{r.get('phase_type')}:{r.get('resource_type')}={r.get('status')}"
+            for r in job.get("resources", [])
+            if r.get("status") != "done"
+        ],
+        "error": str(job.get("error") or "")[:200],
     }
 
 
@@ -177,12 +183,13 @@ def summarize(rows: list[dict], spend: dict) -> str:
         lines += ["Gasto: no disponible."]
     if spend.get("aborted"):
         lines += ["**ABORTADA: se superó el tope de gasto.**"]
-    lines += ["", "| # | Tema | Estado | Recursos | Segundos | SCORM |", "|---|---|---|---|---|---|"]
+    lines += ["", "| # | Tema | Estado | Recursos | Segundos | SCORM | Fallos |", "|---|---|---|---|---|---|---|"]
     for i, r in enumerate(rows, 1):
         s = r["scorm"]
         lines.append(
             f"| {i} | {r['prompt']} | {r['status']} | {r['recursos_done']}/{r['recursos_total']} | "
-            f"{r['segundos']} | {sum(s.values())}/{len(s)} |"
+            f"{r['segundos']} | {sum(s.values())}/{len(s)} | "
+            f"{', '.join(k for k, v in s.items() if not v)} {' '.join(r.get('recursos_fallidos', []))} {r.get('error', '')} |"
         )
     return "\n".join(lines) + "\n"
 
