@@ -81,14 +81,12 @@ export function CreationToolbar({
       <Button
         variant="outline"
         className={TOOL_CLASS}
-        aria-label={t("workspace:tema_visual")}
-        aria-describedby="crear-theme-value"
         onClick={() => {
           onOpen("theme");
         }}
       >
         <Icon name="palette" />
-        {t("workspace:tema")} <span id="crear-theme-value" className="font-normal text-muted-foreground">
+        {t("workspace:tema")} <span className="font-normal text-muted-foreground">
           {themeSummary(theme, t)}
         </span>
       </Button>
