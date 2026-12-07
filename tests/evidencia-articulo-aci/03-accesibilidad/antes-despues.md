@@ -2,7 +2,7 @@
 
 Herramienta: `@axe-core/playwright` (axe 4.14), 58 casos (pantallas × estados × escritorio, escritorio oscuro y móvil), definidos en `tests/a11y/screens.spec.js`. Se cuentan los casos con violaciones de gravedad serious o critical. Las reglas se configuran en `tests/a11y/a11y-helpers.js`.
 
-| Etapa | Conjunto de reglas | Casos con violaciones (de 58) | Regla incumplida | Corrida (CI, paso «A11y audit») |
+| Etapa | Conjunto de reglas | Casos con violaciones (de 58) | Regla incumplida | Corrida (CI, job «E2E BDD (playwright-bdd)», paso de auditoría a11y) |
 |---|---|---|---|---|
 | Antes | WCAG 2.0 A/AA | 6 | aria-prohibited-attr (serious) | https://github.com/GenOVA-UPAO/GenOVA/actions/runs/47745318480 (commit b170de8) |
 | Después de la primera corrección | WCAG 2.0 A/AA | 0 | — | https://github.com/GenOVA-UPAO/GenOVA/actions/runs/47748608553 (commit 646e358, PR #253) |
