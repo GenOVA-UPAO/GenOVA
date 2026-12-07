@@ -95,7 +95,7 @@ jobs:
 
       - name: Medición
         env:
-          N: ${{ github.event.inputs.n || '5' }}
+          N: ${{ github.event.inputs.n || '30' }}
           OFFSET: ${{ github.event.inputs.offset || '0' }}
         run: |
           set -o pipefail

@@ -108,8 +108,8 @@ def scorm_checks(data: bytes | None) -> dict[str, bool]:
     for n in html_names:
         text = zf.read(n).decode("utf-8", "ignore")
         for ref in _URL_ATTR.findall(text):
-            if re.match(r"^(https?:|mailto:|data:|javascript:|//)", ref, re.I):
-                continue
+            if re.match(r"^(https?:|mailto:|data:|javascript:|//)", ref, re.I) or "${" in ref or "{{" in ref:
+                continue  # URL externa o plantilla de script (no es una referencia de archivo)
             target = posixpath.normpath(posixpath.join(posixpath.dirname(n), ref.split("?")[0]))
             if target not in names:
                 broken += 1

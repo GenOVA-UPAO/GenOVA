@@ -33,3 +33,16 @@ def test_falta_un_archivo_del_manifiesto():
                 dst.writestr(n, src.read(n))
     checks = scorm_checks(out.getvalue())
     assert checks["archivos_del_manifiesto_existen"] is False
+
+
+def test_plantillas_de_script_no_cuentan_como_referencias_rotas():
+    data = build_scorm_zip_bytes(course_title="C", module_title="M", phases=_phases())
+    src = zipfile.ZipFile(io.BytesIO(data))
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as dst:
+        for n in src.namelist():
+            body = src.read(n)
+            if n == "resources/recurso_1.html":
+                body = body + b'<script>el.innerHTML = `<img src="${text(src)}">`</script>'
+            dst.writestr(n, body)
+    assert scorm_checks(out.getvalue())["referencias_locales_resueltas"] is True
