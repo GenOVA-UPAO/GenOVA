@@ -105,7 +105,7 @@ jobs:
       - name: TEMPORAL volcado de paquetes (base64)
         if: always()
         run: |
-          for f in medicion-out/paquetes/*.zip; do echo "ZIPB64-BEGIN $(basename $f)"; base64 -w0 "$f"; echo; echo "ZIPB64-END"; done
+          for f in medicion-out/paquetes/*.zip; do echo "ZIPB64-BEGIN $(basename $f)"; base64 -w 120 "$f" | sed "s/^/Z64 /"; echo "ZIPB64-END"; done
 
       - name: Cola del log del backend
         if: always()
