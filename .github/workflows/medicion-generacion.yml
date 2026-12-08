@@ -102,6 +102,14 @@ jobs:
           python -m scripts.medicion_generacion --base-url http://localhost:8000 --n "$N" --offset "$OFFSET" --out-dir "$GITHUB_WORKSPACE/medicion-out" | tee -a "$GITHUB_STEP_SUMMARY"
         working-directory: backend
 
+      - name: Paquetes SCORM (base64, primeros 3)
+        run: |
+          for f in $(ls medicion-out/paquetes/*.zip 2>/dev/null | head -3); do
+            echo "=====BEGIN $(basename "$f")====="
+            base64 -w0 "$f"; echo
+            echo "=====END $(basename "$f")====="
+          done
+
       - name: Cola del log del backend
         if: always()
         run: tail -n 60 /tmp/backend.log
