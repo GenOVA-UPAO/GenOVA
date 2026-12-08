@@ -106,7 +106,7 @@ jobs:
         run: |
           for f in $(ls medicion-out/paquetes/*.zip 2>/dev/null | head -3); do
             echo "=====BEGIN $(basename "$f")====="
-            base64 -w0 "$f"; echo
+            base64 -w 200 "$f"
             echo "=====END $(basename "$f")====="
           done
 
