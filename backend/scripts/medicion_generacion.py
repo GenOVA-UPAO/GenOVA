@@ -64,6 +64,7 @@ def _local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
+PAQUETES: list[tuple[str, bytes]] = []  # (tema, zip) para guardarlos junto al informe
 ROTAS: list[str] = []  # diagnóstico: referencias locales que no existen en el paquete
 
 
@@ -158,6 +159,7 @@ def run_one(user: ApiClient, prompt: str, timeout_s: float) -> dict:
     if job.get("ova_id"):
         try:
             scorm = user.download(f"/api/ovas/{job['ova_id']}/scorm")
+            PAQUETES.append((prompt, scorm))
         except Exception:  # noqa: BLE001
             scorm = None
     return {
@@ -255,6 +257,10 @@ def main() -> int:  # pragma: no cover - requiere backend real
 
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    paq = out / "paquetes"
+    paq.mkdir(exist_ok=True)
+    for i, (_tema, data) in enumerate(PAQUETES, start=1):
+        (paq / f"ova-{i:02d}.zip").write_bytes(data)
     (out / "resultados.json").write_text(json.dumps({"rows": rows, "spend": spend}, ensure_ascii=False, indent=1), "utf-8")
     with (out / "resultados.csv").open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
