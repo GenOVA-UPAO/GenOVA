@@ -64,6 +64,7 @@ def _local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
+PAQUETES: list[tuple[str, bytes]] = []  # (tema, zip) para importarlos en un LMS
 ROTAS: list[str] = []  # diagnóstico: referencias locales que no existen en el paquete
 
 
@@ -160,6 +161,8 @@ def run_one(user: ApiClient, prompt: str, timeout_s: float) -> dict:
             scorm = user.download(f"/api/ovas/{job['ova_id']}/scorm")
         except Exception:  # noqa: BLE001
             scorm = None
+    if scorm:
+        PAQUETES.append((prompt, scorm))
     return {
         "prompt": prompt,
         "status": job["status"],
@@ -262,6 +265,10 @@ def main() -> int:  # pragma: no cover - requiere backend real
         for r in rows:
             w.writerow([r["prompt"], r["status"], r["recursos_done"], r["recursos_total"], r["segundos"],
                         int(r["exito"]), sum(r["scorm"].values()), len(r["scorm"])])
+    paquetes = out / "paquetes"
+    paquetes.mkdir(exist_ok=True)
+    for i, (_tema, data) in enumerate(PAQUETES, 1):
+        (paquetes / f"ova-{i:02d}.zip").write_bytes(data)
     report = summarize(rows, spend)
     (out / "informe.md").write_text(report, "utf-8")
     print(report)
