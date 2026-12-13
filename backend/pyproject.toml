@@ -34,7 +34,7 @@ dependencies = [
     "instructor==1.18.0",
     "supabase==2.34.1",
     "google-genai==2.34.0",
-    "pypdf==6.21.4",
+    "pypdf==7.3.1",
     "python-docx==1.2.0",
     "python-pptx==1.0.2",
     "filetype==1.2.0",
