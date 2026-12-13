@@ -20,7 +20,7 @@ prometheus-fastapi-instrumentator==8.1.0
 # incompatible con FastAPI 0.138 (routing con _IncludedRouter sin `.path`) y crashea
 # el middleware ASGI en cada request /api/* (500 antes de CORS → login roto). Ver
 # core/observability.py::init_logfire.
-logfire[sqlalchemy]==5.4.0
+logfire[sqlalchemy]==6.2.0
 structlog==26.1.0
 # Multi-agent orchestration (Prometheus via LangGraph) + LangSmith traces
 langgraph==1.2.25
