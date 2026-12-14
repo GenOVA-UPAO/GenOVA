@@ -14,7 +14,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@cucumber/cucumber": "^13.3.0",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "cross-env": "^10.1.0",
     "happy-dom": "^21.0.4",
     "playwright-bdd": "^9.2.1",
