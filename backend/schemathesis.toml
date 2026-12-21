@@ -1,0 +1,17 @@
+# Configuración del contrato de API (job `api-contract` de .github/workflows/ci.yml).
+#
+# Chequeo desactivado en toda la API:
+# - positive_data_acceptance (ST202) exige que cualquier petición válida según el
+#   esquema reciba 2xx. Aquí la rechazan reglas de negocio que dependen del
+#   estado y que OpenAPI no puede expresar: «contraseña incorrecta», «2FA no
+#   está activado», «no puedes desactivar tu propia cuenta», contraseñas
+#   débiles, códigos caducados… Esas reglas ya las cubren pytest y los BDD.
+#   El resto de chequeos (500, códigos y tipos no documentados, respuestas
+#   fuera de esquema, datos inválidos aceptados) siguen activos y bloquean.
+[checks]
+positive_data_acceptance.enabled = false
+
+# Sin SMTP (CI) el envío responde 503 a propósito: no es un fallo del servidor.
+[[operations]]
+include-name = "POST /api/users/{user_id}/reset-password-email"
+checks.not_a_server_error.enabled = false

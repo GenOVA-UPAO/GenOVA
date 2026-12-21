@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, EmailStr, Field
 
 from auth.dependencies import get_current_user, require_permission
+from core.openapi_errors import documented
 from core.rate_limit import limiter
 from models import User
 from users.application.dto import AcceptLinkInput, CreateLinkInput
@@ -77,7 +78,11 @@ def invite_link(
     return {"link": serialize_link(result.link, owner=owner), "code": result.code}
 
 
-@router.post("/me/links/accept", summary="Aceptar una vinculación con un código")
+@router.post(
+    "/me/links/accept",
+    summary="Aceptar una vinculación con un código",
+    responses=documented(404),
+)
 @limiter.limit("10/minute")
 def accept_link(
     request: Request,

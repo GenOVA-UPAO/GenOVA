@@ -68,7 +68,11 @@ def _ova_generating() -> JSONResponse:
     )
 
 
-@router.post("/{ova_id}/regenerar", summary="Regenerar los recursos de una OVA")
+@router.post(
+    "/{ova_id}/regenerar",
+    summary="Regenerar los recursos de una OVA",
+    responses={202: {"description": "Regeneración iniciada; sigue en segundo plano."}},
+)
 @limiter.limit("10/minute")
 def regenerate_ova(
     request: Request,
@@ -235,7 +239,11 @@ def get_active_regen(
     return {"job_id": active_regen_id(ova_id)}
 
 
-@router.post("/{ova_id}/regenerar/{job_id}/cancelar", summary="Cancelar una regeneración")
+@router.post(
+    "/{ova_id}/regenerar/{job_id}/cancelar",
+    summary="Cancelar una regeneración",
+    responses={202: {"description": "Cancelación solicitada."}},
+)
 @limiter.limit("20/minute")
 def cancel_regen(
     request: Request,

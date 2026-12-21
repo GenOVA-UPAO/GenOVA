@@ -12,6 +12,7 @@ from auth.domain.errors import AuthError
 from auth.infrastructure.jwt import issue_session_response
 from auth.interface.http.dependencies import require_admin
 from auth.interface.http.error_map import auth_error_to_response
+from core.openapi_errors import documented
 from core.rate_limit import limiter
 
 router = APIRouter(prefix="/totp", tags=["Autenticación · TOTP"])
@@ -26,7 +27,11 @@ class AdminDisableBody(BaseModel):
     user_id: str
 
 
-@router.post("/verify", summary="Verificar el código TOTP al iniciar sesión")
+@router.post(
+    "/verify",
+    summary="Verificar el código TOTP al iniciar sesión",
+    responses=documented(401),
+)
 @limiter.limit("10/minute")
 def totp_verify(
     request: Request,

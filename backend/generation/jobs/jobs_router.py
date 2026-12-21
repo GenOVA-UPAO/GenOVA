@@ -48,7 +48,11 @@ def _active_area(uc: GenerationUseCases) -> str:
         return ""
 
 
-@router.post("", summary="Encolar un trabajo de generación de OVA")
+@router.post(
+    "",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Encolar un trabajo de generación de OVA",
+)
 @limiter.limit("10/minute")
 def start_job(
     request: Request,
@@ -180,7 +184,11 @@ def cancel_job(
     return JSONResponse(content={"job_id": result.job_id, "status": result.status})
 
 
-@router.post("/{job_id}/resume", summary="Reanudar un trabajo interrumpido")
+@router.post(
+    "/{job_id}/resume",
+    summary="Reanudar un trabajo interrumpido",
+    responses={202: {"description": "Reanudación aceptada; sigue en segundo plano."}},
+)
 @limiter.limit("10/minute")
 def resume_job(
     request: Request,
