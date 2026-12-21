@@ -61,6 +61,13 @@ naranja como acento puntual. Brand chrome ≠ paleta de contenido OVA. */
   --chart-3: oklch(0.62 0.12 200);
   --chart-4: oklch(0.72 0.17 52);
   --chart-5: oklch(0.62 0.2 30);
+  /* Un color por fase 5E (Enganche, Exploración, Explicación, Elaboración, Evaluación).
+     Contraste ≥ 3:1 sobre --card; nunca se usan solos: siempre con el nombre de la fase. */
+  --phase-engage: oklch(0.55 0.17 52);
+  --phase-explore: oklch(0.52 0.11 195);
+  --phase-explain: oklch(0.45 0.15 264);
+  --phase-elaborate: oklch(0.5 0.16 310);
+  --phase-evaluate: oklch(0.52 0.14 150);
   --radius: 0.625rem;
   --sidebar: oklch(0.975 0.008 85);
   --sidebar-foreground: oklch(0.23 0.028 264);
@@ -102,6 +109,11 @@ body {
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-phase-engage: var(--phase-engage);
+  --color-phase-explore: var(--phase-explore);
+  --color-phase-explain: var(--phase-explain);
+  --color-phase-elaborate: var(--phase-elaborate);
+  --color-phase-evaluate: var(--phase-evaluate);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -162,6 +174,11 @@ body {
   --chart-3: oklch(0.62 0.1 200);
   --chart-4: oklch(0.76 0.16 55);
   --chart-5: oklch(0.62 0.18 30);
+  --phase-engage: oklch(0.76 0.15 60);
+  --phase-explore: oklch(0.74 0.1 195);
+  --phase-explain: oklch(0.74 0.11 264);
+  --phase-elaborate: oklch(0.74 0.13 310);
+  --phase-evaluate: oklch(0.74 0.13 150);
   --sidebar: oklch(0.19 0.022 264);
   --sidebar-foreground: oklch(0.97 0.01 85);
   --sidebar-primary: oklch(0.72 0.12 264);
