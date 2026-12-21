@@ -2,9 +2,9 @@ import i18n from "i18next";
 import { describe, expect, it } from "vitest";
 
 import { apiErrorText } from "./api-error";
-import { setLanguage } from "./config";
+import { i18nReady, loadLanguage, setLanguage } from "./config";
 import { formatDate, formatNumber, formatRelativeTime } from "./format";
-import { detectLanguage, LANGUAGE_STORAGE_KEY, normalizeLanguage } from "./languages";
+import { DEFAULT_LANGUAGE, detectLanguage, LANGUAGE_STORAGE_KEY, normalizeLanguage } from "./languages";
 
 describe("detectLanguage", () => {
   it("prefiere el idioma guardado sobre el del navegador", () => {
@@ -42,6 +42,21 @@ describe("cambio de idioma", () => {
     await i18n.changeLanguage("en");
     i18n.addResource("es", "common", "solo_es", "Solo español");
     expect(i18n.t("solo_es")).toBe("Solo español");
+  });
+});
+
+describe("carga de idiomas", () => {
+  it("el glob eager de config.ts apunta al idioma por defecto", () => {
+    // config.ts escribe la ruta `./locales/es/*.json` literal (Vite no admite variables).
+    expect(DEFAULT_LANGUAGE).toBe("es");
+  });
+
+  it("el arranque queda listo y cada idioma se registra una sola vez", async () => {
+    await expect(i18nReady).resolves.toBeUndefined();
+    const first = loadLanguage("en");
+    expect(loadLanguage("en")).toBe(first);
+    await first;
+    expect(i18n.hasResourceBundle("en", "common")).toBe(true);
   });
 });
 

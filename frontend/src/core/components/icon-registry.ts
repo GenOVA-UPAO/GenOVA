@@ -52,4 +52,27 @@ export function loadFullIconRegistry(): Promise<void> {
   return lazyIconsPromise;
 }
 
+// El juego extendido (~50 kB gzip) solo hace falta dentro de la app: en login,
+// registro o el reproductor LTI pintan los iconos eager y, si alguno falta,
+// <Icon> lo pide igual. Se espera a que la ruta termine de cargar sus chunks
+// (no compite por ancho de banda ni con el LCP) y luego a un momento ocioso.
+const WARMUP_DELAY_MS = 3000;
+
+/** Precalienta el juego extendido de iconos; devuelve la cancelación. */
+export function warmIconRegistryWhenIdle(): () => void {
+  let idle: number | undefined;
+  const timer = setTimeout(() => {
+    const warm = (): void => void loadFullIconRegistry();
+    if (typeof window.requestIdleCallback === "function") {
+      idle = window.requestIdleCallback(warm, { timeout: 3000 });
+    } else {
+      warm();
+    }
+  }, WARMUP_DELAY_MS);
+  return () => {
+    clearTimeout(timer);
+    if (idle !== undefined) window.cancelIdleCallback(idle);
+  };
+}
+
 export type IconName = keyof typeof ICONS;

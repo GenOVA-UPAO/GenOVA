@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
 
 import { useIsAdmin } from "@/core/auth/auth-store";
+import { warmIconRegistryWhenIdle } from "@/core/components/icon-registry";
 import { LlmSettingsModalSlotProvider } from "@/core/lib/llm-settings-modal-slot";
 
 import { prefetchRoutesWhenIdle } from "../pages";
@@ -45,6 +46,8 @@ export function AppLayout() {
   const { t } = useTranslation();
   const fullBleed = useFullBleed();
   usePrefetchMainRoutes();
+  // Solo quien entra a la app descarga el juego completo de iconos.
+  useEffect(() => warmIconRegistryWhenIdle(), []);
   return (
     <LlmSettingsModalSlotProvider Modal={LlmSettingsModal}>
     <div className="flex h-dvh flex-col bg-background text-foreground">
