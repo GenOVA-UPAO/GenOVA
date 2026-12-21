@@ -43,8 +43,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # El cron no levanta Postgres, backend y navegador si develop no cambió desde
+  # la corrida anterior: el resultado sería el mismo. A mano corre siempre.
+  cambios:
+    name: ¿Hay commits nuevos en develop?
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'develop' || github.ref }}
+      - id: check
+        run: |
+          if [ "${{ github.event_name }}" != schedule ]; then
+            echo run=true >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+          # 25 h de margen sobre el cron diario por si GitHub lo retrasa.
+          if [ "$age" -lt 90000 ]; then echo run=true; else echo run=false; fi >> "$GITHUB_OUTPUT"
+          echo "último commit hace $((age / 3600)) h"
+
   e2e-develop:
     name: Playwright E2E (app local, LLM_FAKE)
+    needs: cambios
+    if: needs.cambios.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -161,6 +184,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
+          retention-days: 14
           name: playwright-report-develop
           path: |
             tests/playwright-report

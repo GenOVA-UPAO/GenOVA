@@ -101,6 +101,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
+          retention-days: 14
           name: locust-report
           path: |
             tests/load/report.html
