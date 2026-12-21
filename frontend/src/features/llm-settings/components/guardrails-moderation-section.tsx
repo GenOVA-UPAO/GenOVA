@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { Label } from "@/core/components/ui/label";
@@ -84,7 +85,7 @@ function moderationStatus(
   draft: GuardrailsDraft,
   termCount: number,
   models: readonly CatalogModel[],
-  t: (key: string, opts?: Record<string, unknown>) => string,
+  t: TFunction,
 ): string {
   if (!draft.moderationEnabled) return t("guardrails.moderationDisabledNow");
   const { provider, modelId } = draft.model;
