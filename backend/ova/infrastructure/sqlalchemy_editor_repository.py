@@ -19,6 +19,7 @@ from ova.domain.editor import (
     EditorVersion,
     next_version_number,
 )
+from ova.infrastructure.scorm_package_cleaner import point_ova_to_package
 from storage import StorageError, is_configured, upload_zip
 
 logger = structlog.get_logger(__name__)
@@ -213,8 +214,7 @@ class SqlAlchemyOvaEditorRepository:
             file_path = os.path.join(output_dir, f"{ova_id}_v{version.version_number}.zip")
             with open(file_path, "wb") as output:
                 output.write(zip_bytes)
-        ova.storage_key = storage_key
-        ova.file_path = file_path
+        point_ova_to_package(self._db, ova, storage_key, file_path)
 
     def _lineage_filter(self, phase_id: str):
         """Condición «misma línea de recurso que phase_id» (None si no existe).

@@ -100,7 +100,7 @@ def _build_ova(db: Session, job: OvaJob, resources: list[OvaJobResource]) -> uui
         ova.author = metadata_from_ova(ova).author
     ova.status = final_status
     phases_data = _add_phases(db, version.id, resources)
-    _persist_scorm(ova, title, phases_data, str(job.user_id))
+    _persist_scorm(db, ova, title, phases_data, str(job.user_id))
     ova.current_version_id = version.id
     db.commit()
     _tie_uploads(db, job, str(ova.id))
@@ -175,8 +175,8 @@ def _add_phases(db: Session, version_id, resources: list[OvaJobResource]) -> lis
     return phases_data
 
 
-def _persist_scorm(ova: Ova, title: str, phases_data: list[dict], user_id: str) -> None:
-    from ova import persist_scorm_zip
+def _persist_scorm(db: Session, ova: Ova, title: str, phases_data: list[dict], user_id: str) -> None:
+    from ova import persist_scorm_zip, point_ova_to_package
     from scorm import build_scorm_zip_bytes
 
     zip_bytes = build_scorm_zip_bytes(
@@ -186,8 +186,7 @@ def _persist_scorm(ova: Ova, title: str, phases_data: list[dict], user_id: str) 
         metadata=metadata_from_ova(ova),
     )
     storage_key, file_path = persist_scorm_zip(zip_bytes, user_id, str(ova.id), version=1)
-    ova.storage_key = storage_key
-    ova.file_path = file_path
+    point_ova_to_package(db, ova, storage_key, file_path)
 
 
 def _tie_uploads(db: Session, job: OvaJob, ova_id: str) -> None:

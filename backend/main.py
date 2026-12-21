@@ -117,15 +117,34 @@ def _lti_purge_once() -> None:
         logger.exception("LTI cleanup failed (continuing).")
 
 
-async def _periodic_lti_purge() -> None:
-    # Al arrancar y luego cada LTI_PURGE_INTERVAL_HOURS (6 por defecto): los states
-    # y launches crecen con cada lanzamiento desde el LMS.
+def _ova_retention_once() -> None:
+    try:
+        from sqlalchemy.orm import Session
+
+        from ova.container import prune_version_history, purge_expired_trash
+
+        with Session(engine) as session:
+            removed = purge_expired_trash(session)
+            if removed:
+                logger.info("OVAs caducadas en la papelera purgadas", count=removed)
+            pruned = prune_version_history(session)
+            if pruned:
+                logger.info("Versiones antiguas de OVAs podadas", count=pruned)
+    except Exception:
+        logger.exception("OVA retention cleanup failed (continuing).")
+
+
+async def _periodic_maintenance() -> None:
+    # Al arrancar y luego cada LTI_PURGE_INTERVAL_HOURS (6 por defecto). Antes los
+    # chunks RAG caducados solo se purgaban al arrancar, y la papelera y el
+    # historial de versiones nunca: entre deploys crecían sin límite. Los states/launches LTI crecen con cada lanzamiento.
     try:
         hours = max(0.1, float(os.getenv("LTI_PURGE_INTERVAL_HOURS", "6")))
     except ValueError:
         hours = 6.0
     while True:
-        await asyncio.to_thread(_lti_purge_once)
+        for purge in (_lti_purge_once, _background_rag_purge, _ova_retention_once):
+            await asyncio.to_thread(purge)
         await asyncio.sleep(hours * 3600)
 
 
@@ -174,14 +193,13 @@ async def lifespan(_: FastAPI):
     from generation.infrastructure.late_video import install_late_video
 
     install_late_video()
-    asyncio.create_task(asyncio.to_thread(_background_rag_purge))
     asyncio.create_task(asyncio.to_thread(_background_auth_purge))
     asyncio.create_task(asyncio.to_thread(_background_regen_recovery))
     asyncio.create_task(asyncio.to_thread(_background_late_video_recovery))
     asyncio.create_task(asyncio.to_thread(_background_catalog_refresh))
-    lti_purge = asyncio.create_task(_periodic_lti_purge())
+    maintenance = asyncio.create_task(_periodic_maintenance())
     yield
-    lti_purge.cancel()
+    maintenance.cancel()
 
 
 app = FastAPI(

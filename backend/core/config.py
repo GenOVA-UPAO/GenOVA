@@ -9,7 +9,7 @@ mal una var crítica), igual que antes hacían security.py/database.py a mano.
 
 import os
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _WEAK_SECRETS = {"", "change-me", "changeme", "secret", "test"}
@@ -130,6 +130,14 @@ class Settings(BaseSettings):
     upload_max_files: int = 5
     upload_max_file_size_mb: int = 20
     upload_temp_dir: str = ""
+
+    # --- Retención ---
+    # Días que una OVA pasa en la papelera antes de borrarse para siempre, con
+    # sus versiones y zips. 0 la conserva indefinidamente.
+    trash_retention_days: int = Field(default=30, ge=0)
+    # Versiones anteriores que se conservan por OVA (además de la activa). Cada
+    # guardado copia todas las fases; 0 = sin tope.
+    ova_version_history_limit: int = Field(default=50, ge=0)
 
     # --- Generación OVA ---
     # Concurrencia del fan-out del motor work-pool (F2.1). 8 es la config con

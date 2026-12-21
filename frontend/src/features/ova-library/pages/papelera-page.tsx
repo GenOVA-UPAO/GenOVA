@@ -38,7 +38,7 @@ export function PapeleraPage() {
 
       <PageHeader
         title={t("ova-library:papelera")}
-        subtitle={t("ova-library:ovas_movidos_a_la_papelera_restauralos_o_eliminalos_definitivamente")}
+        subtitle={p.subtitle}
         actions={
           hasItems ? (
             <Button

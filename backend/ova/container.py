@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from fastapi import Depends
 from sqlalchemy.orm import Session
@@ -29,6 +30,7 @@ from ova.application.use_cases import (
     ListTrashedOvas,
     PermanentlyDeleteOva,
     PhaseVersions,
+    PurgeExpiredTrash,
     ResourceFeedbackUseCase,
     RestoreOva,
     SaveOva,
@@ -127,3 +129,19 @@ def build_ova(db: Session = Depends(get_db)) -> OvaUseCases:
         batch_permanently_delete=BatchDeleteOvas(lifecycle, packages),
         resource_feedback=ResourceFeedbackUseCase(editor, SqlAlchemyFeedbackRepository(db), _engine_info),
     )
+
+
+def purge_expired_trash(db: Session, now: datetime | None = None) -> int:
+    """Borra para siempre lo que lleva en la papelera más de TRASH_RETENTION_DAYS."""
+    from core.config import settings
+
+    use_case = PurgeExpiredTrash(SqlAlchemyOvaLifecycleRepository(db), ProjectScormPackageCleaner())
+    return use_case.execute(now or datetime.now(UTC), settings.trash_retention_days)
+
+
+def prune_version_history(db: Session) -> int:
+    """Aplica OVA_VERSION_HISTORY_LIMIT a todos los OVAs."""
+    from core.config import settings
+    from ova.infrastructure.version_retention import prune_version_history as prune
+
+    return prune(db, settings.ova_version_history_limit)

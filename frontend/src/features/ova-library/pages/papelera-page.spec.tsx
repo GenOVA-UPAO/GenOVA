@@ -96,6 +96,19 @@ describe("PapeleraPage", () => {
     expect(toast.success).toHaveBeenCalledWith("OVA restaurado");
   });
 
+  it("avisa de cuántos días tarda la papelera en vaciarse sola", async () => {
+    vi.mocked(ovaLibraryApi.trash).mockResolvedValue({
+      ovas: MOCK_TRASH_OVAS,
+      total_items: 1,
+      total_pages: 1,
+      retention_days: 30,
+    });
+
+    renderWithProviders(<PapeleraPage />);
+
+    expect(await screen.findByText(/pasados 30 días se eliminan solos/)).toBeInTheDocument();
+  });
+
   it("muestra el estado vacío con enlace a Mis OVAs", async () => {
     vi.mocked(ovaLibraryApi.trash).mockResolvedValue({
       ovas: [],

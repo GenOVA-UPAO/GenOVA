@@ -170,6 +170,8 @@
   "paginacion_de_la_biblioteca": "Paginación de la biblioteca",
   "papelera": "Papelera",
   "ovas_movidos_a_la_papelera_restauralos_o_eliminalos_definitivamente": "OVAs movidos a la papelera. Restáuralos o elimínalos definitivamente.",
+  "trashRetention_one": "OVAs movidos a la papelera. Restáuralos o elimínalos definitivamente; pasado {{count}} día se eliminan solos.",
+  "trashRetention_other": "OVAs movidos a la papelera. Restáuralos o elimínalos definitivamente; pasados {{count}} días se eliminan solos.",
   "paginacion_de_la_papelera": "Paginación de la papelera",
   "alcance_de_la_biblioteca": "Alcance de la biblioteca",
   "todos_los_usuarios": "Todos los usuarios",

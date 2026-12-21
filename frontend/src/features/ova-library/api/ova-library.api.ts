@@ -15,6 +15,8 @@ export interface OvaListPage {
   ovas?: OvaListItem[];
   total_pages?: number;
   total_items?: number;
+  /** Solo en la papelera: días tras los que se vacía sola (null = nunca). */
+  retention_days?: number | null;
 }
 
 /** Respuesta de las acciones por lote: los procesados y los omitidos (sin permiso o en otro estado). */

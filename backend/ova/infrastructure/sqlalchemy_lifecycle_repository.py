@@ -99,6 +99,20 @@ class SqlAlchemyOvaLifecycleRepository:
             for row, version_number in rows
         ]
 
+    def list_trashed_before(self, cutoff: datetime, limit: int) -> list[Ova]:
+        rows = (
+            self._db.execute(
+                select(OvaORM)
+                .options(joinedload(OvaORM.owner))
+                .where(OvaORM.deleted_at.is_not(None), OvaORM.deleted_at < cutoff)
+                .order_by(OvaORM.deleted_at)
+                .limit(limit)
+            )
+            .scalars()
+            .all()
+        )
+        return [ova for row in rows if (ova := self._remember(row)) is not None]
+
     def update_metadata(self, ova_id: str, title: str, description: str | None, **metadata) -> None:
         row = self._loaded[ova_id]
         row.title = title
