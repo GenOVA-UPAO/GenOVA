@@ -96,7 +96,7 @@ class IngestDocument:
             if expected > len(chunks)
             else None
         )
-        embeddings = self._embed_batch(chunks, filename)
+        embeddings = self._embed_reusing(user_id, chunks, filename)
         if embeddings is None:
             return {"status": "failed", "reason": "embedder_error", "chunks": 0}
         if file_vector is not None:
@@ -151,6 +151,38 @@ class IngestDocument:
         except Exception as exc:  # noqa: BLE001
             logger.warning("RAG extract_text falló para multimodal", filename=filename, error=str(exc))
             return ""
+
+    def _embed_reusing(
+        self, user_id: str, chunks: list[str], filename: str
+    ) -> list[list[float]] | None:
+        """Embebe solo los textos que el usuario no tenga ya embebidos con este modelo.
+
+        Reutiliza vectores de subidas anteriores del mismo documento y no repite
+        fragmentos idénticos dentro del mismo archivo.
+        """
+        known = self._known_embeddings(user_id, chunks)
+        missing = [chunk for chunk in dict.fromkeys(chunks) if chunk not in known]
+        if missing:
+            fresh = self._embed_batch(missing, filename)
+            if fresh is None:
+                return None
+            known.update(zip(missing, fresh, strict=True))
+        if len(missing) < len(chunks):
+            logger.info(
+                "RAG embeddings reutilizados", filename=filename, reused=len(chunks) - len(missing)
+            )
+        return [known[chunk] for chunk in chunks]
+
+    def _known_embeddings(self, user_id: str, chunks: list[str]) -> dict[str, list[float]]:
+        model = getattr(self.embedder, "fingerprint", None)
+        lookup = getattr(self.store, "known_embeddings", None)
+        if not model or not callable(lookup):
+            return {}
+        try:
+            return dict(lookup(user_id=user_id, embedding_model=model, contents=list(set(chunks))))
+        except Exception as exc:  # noqa: BLE001 - sin caché se embebe todo, como antes
+            logger.warning("RAG búsqueda de embeddings previos falló", error=str(exc))
+            return {}
 
     def _embed_batch(self, chunks: list[str], filename: str) -> list[list[float]] | None:
         try:

@@ -33,7 +33,7 @@ TIPOS = ("fuera_de_tema", "incorrecto", "incoherente", "vacio")
 # Campos que no son texto para el estudiante (se ignoran en la revisión).
 _SKIP_KEYS = {"feedback_incorrecto", "distractores", "prompt_imagen", "prompt_video", "image_placeholder", "icono", "emoji", "color", "id", "clave"}
 _MIN_LEN = 40  # textos más cortos (títulos, etiquetas, nombres) no se revisan: no tienen contenido que verificar
-MAX_VERIFY = 4  # sospechas que se verifican por recurso (acota el coste)
+MAX_VERIFY = 4  # sospechas que se verifican por recurso (acota el tamaño del prompt)
 LONG_FIELD = 80  # umbral de «campo largo» para el pre-filtro
 
 REVIEW_SCHEMA = obj(
@@ -214,16 +214,17 @@ def review_fields(
         seen.add(fields[n][0])
         problems.append({"campo": fields[n][0], "tipo": pr["veredicto"], "explicacion": "revisión automática"})
     if verify_on():
-        kept = []
-        for p in problems[:MAX_VERIFY]:
-            if deadline is not None and time.monotonic() >= deadline:
-                break  # sin tiempo para la segunda opinión: se descarta la sospecha
-            motivo = _verify(
-                concept, p, texts[p["campo"]], deadline=deadline, llm_config=llm_config, enabled_models=enabled_models
-            )
-            if motivo is not None:
-                kept.append({**p, "explicacion": motivo or p["explicacion"]})
-        problems = kept
+        if deadline is not None and time.monotonic() >= deadline:
+            return []  # sin tiempo para la segunda opinión: se descartan las sospechas
+        suspects = problems[:MAX_VERIFY]
+        motivos = _verify(
+            concept, suspects, texts, deadline=deadline, llm_config=llm_config, enabled_models=enabled_models
+        )
+        problems = [
+            {**p, "explicacion": motivo or p["explicacion"]}
+            for p, motivo in zip(suspects, motivos, strict=True)
+            if motivo is not None
+        ]
     return problems
 
 
@@ -231,34 +232,53 @@ def verify_on() -> bool:
     return os.getenv("OVA_CONTENT_REVIEW_VERIFY", "1") != "0"
 
 
-def _verify(concept: str, problem: dict, text: str, *, deadline, llm_config, enabled_models) -> str | None:
-    """Segunda opinión por campo señalado (solo se paga cuando hay sospecha): recorta falsos positivos."""
+def _verify(
+    concept: str, problems: list[dict], texts: dict[str, str], *, deadline, llm_config, enabled_models
+) -> list[str | None]:
+    """Segunda opinión sobre los campos señalados (solo se paga cuando hay sospecha): recorta
+    falsos positivos. Todas las sospechas van en UNA llamada (antes, una por campo: hasta 4
+    llamadas extra por recurso). Por cada sospecha devuelve None si el texto está bien, o el
+    motivo que la confirma ("" si no hubo respuesta para ella: se conserva)."""
+    if not problems:
+        return []
+    listing = "\n\n".join(
+        _VERIFY_ITEM.format(
+            n=n,
+            campo=p["campo"],
+            texto=texts[p["campo"]],
+            pregunta=_PREGUNTA[p["tipo"]].format(concept=concept),
+        )
+        for n, p in enumerate(problems)
+    )
     try:
         out = _llm_json(
-            _VERIFY_PROMPT.format(
-                concept=concept,
-                campo=problem["campo"],
-                texto=text,
-                pregunta=_PREGUNTA[problem["tipo"]].format(concept=concept),
-            ),
+            _VERIFY_PROMPT.format(concept=concept, campos=listing),
             _VERIFY_SCHEMA,
             deadline=deadline,
             llm_config=llm_config,
             enabled_models=enabled_models,
         )
-        return None if out.get("respuesta_si") else out.get("motivo", "")
     except Exception:
-        return ""  # sin verificación, se conserva la sospecha
+        return [""] * len(problems)  # sin verificación, se conservan las sospechas
+    answers = {a["n"]: a for a in out.get("respuestas", []) if isinstance(a, dict) and "n" in a}
+    return [
+        None if answers.get(n, {}).get("respuesta_si") else answers.get(n, {}).get("motivo", "")
+        for n in range(len(problems))
+    ]
 
 
-_VERIFY_PROMPT = """[ROL] Eres un docente experto en el tema que evalúa un fragmento de un recurso didáctico.
+_VERIFY_PROMPT = """[ROL] Eres un docente experto en el tema que evalúa fragmentos de un recurso didáctico.
 [CONCEPTO DEL RECURSO] «{concept}»
-[TEXTO DEL CAMPO «{campo}»]
-{texto}
-[PREGUNTA] {pregunta}
-Razona en «motivo» (una frase) y responde «respuesta_si» con true o false.
+[TAREA] Para CADA fragmento (por su número entre corchetes) responde su pregunta: razona en «motivo»
+(una frase) y responde «respuesta_si» con true o false. Evalúa cada fragmento por separado.
+{campos}
 """
-_VERIFY_SCHEMA = obj(motivo=s(200), respuesta_si=b())
+_VERIFY_ITEM = """[{n}] TEXTO DEL CAMPO «{campo}»
+{texto}
+PREGUNTA: {pregunta}"""
+_VERIFY_SCHEMA = obj(
+    respuestas=arr(obj(n={"type": "integer"}, motivo=s(200), respuesta_si=b()))
+)
 # «sí» = el texto está bien; «no» confirma la sospecha del revisor.
 _PREGUNTA = {
     "fuera_de_tema": "¿El texto trata sobre «{concept}» (o es un detalle, paso o ejemplo suyo), en vez de explicar otro tema distinto?",
