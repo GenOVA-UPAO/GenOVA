@@ -10,3 +10,12 @@ allowBuilds:
   msgpackr-extract: true
   nx: false
   unrs-resolver: true
+# Parches de seguridad en dependencias indirectas de tooling (alertas de
+# Dependabot). Solo reemplazan las versiones vulnerables; quitar cada línea
+# cuando quien la trae (eslint/cross-env, @cucumber/cucumber, vite, babel)
+# ya pida la versión corregida.
+overrides:
+  "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1"
+  "semver@>=6.0.0 <6.3.2": "^6.3.2"
+  "semver@>=7.0.0 <7.8.6": "^7.8.6"
+  "terser@>=5.0.0 <5.51.3": "^5.51.3"
