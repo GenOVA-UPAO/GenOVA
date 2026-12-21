@@ -49,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with: { enable-cache: true }
 
       - run: uvx ruff check backend/
@@ -102,7 +102,7 @@ jobs:
       - uses: actions/setup-python@v7
         with: { python-version: '3.11' }
 
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with: { enable-cache: true }
 
       - name: Install backend deps
@@ -173,7 +173,7 @@ jobs:
       - uses: actions/setup-python@v7
         with: { python-version: '3.11' }
 
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with: { enable-cache: true }
 
       - name: Install backend deps
@@ -227,7 +227,7 @@ jobs:
       - uses: actions/setup-python@v7
         with: { python-version: '3.11' }
 
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with: { enable-cache: true }
 
       - name: Install backend deps
@@ -331,11 +331,21 @@ jobs:
       - name: pnpm audit (prod)
         run: pnpm audit --prod --audit-level high
 
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with: { enable-cache: true }
 
+      # orjson (dependencia indirecta de langgraph/langsmith; GenOVA no lo importa)
+      # tiene 4 avisos publicados en dic-2026 que afectan hasta la 3.13.0, la
+      # última en PyPI: aún no hay versión corregida. Se ignoran SOLO esos IDs
+      # para no frenar todo el CI; quitar estas líneas cuando salga el arreglo
+      # y subir orjson.
       - name: pip-audit (backend)
-        run: uvx pip-audit -r requirements.txt
+        run: >-
+          uvx pip-audit -r requirements.txt
+          --ignore-vuln PYSEC-2026-4403
+          --ignore-vuln PYSEC-2026-4404
+          --ignore-vuln PYSEC-2026-4405
+          --ignore-vuln PYSEC-2026-4406
         working-directory: backend
 
   e2e:
@@ -390,7 +400,7 @@ jobs:
       - uses: actions/setup-python@v7
         with: { python-version: '3.11' }
 
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with: { enable-cache: true }
 
       - name: Install backend deps
