@@ -64,7 +64,7 @@ def _payload(config: dict, db) -> dict:
     hay clave de plataforma para la cadena de video (antes leía una clave
     `video_api_key` que ningún código usaba).
     """
-    from prometheus.config.nodes_config import CAPABILITIES, NODES
+    from prometheus.config.nodes_catalog import CAPABILITIES, NODES
 
     media = _safe_media_status(db)
     return {
