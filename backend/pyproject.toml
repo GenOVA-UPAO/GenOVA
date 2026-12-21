@@ -65,7 +65,7 @@ dev = [
     "pytest-bdd>=7.0.0",
     "pytest-cov>=5.0.0",
     "requests>=2.31.0",
-    "import-linter>=2.0",
+    "import-linter>=2.18",
 ]
 
 [build-system]
@@ -326,7 +326,7 @@ forbidden_modules = [
 ]
 # El kernel `core` sí toca fastapi/starlette (commit_or_500, logging middleware);
 # lo que se prohíbe es que `prometheus` tenga acoplamiento HTTP propio.
-ignore_imports = [
+ignored_imports = [
     "core.database -> fastapi",
     "core.logging_setup -> starlette",
 ]
@@ -347,7 +347,7 @@ source_modules = [
 forbidden_modules = ["fastapi", "starlette"]
 # `core.database` importa fastapi.HTTPException (commit_or_500); no es acoplamiento
 # HTTP propio de la capa de utilidad.
-ignore_imports = ["core.database -> fastapi"]
+ignored_imports = ["core.database -> fastapi"]
 
 [[tool.importlinter.contracts]]
 name = "generation no depende de roles ni de auth.infrastructure"
@@ -595,7 +595,7 @@ layers = [
 name = "Base independiente: auth / roles / scorm / storage / uploads"
 type = "independence"
 modules = ["auth", "roles", "scorm", "storage", "uploads"]
-ignore_imports = [
+ignored_imports = [
     "roles.interface.http.router -> auth.dependencies",
     "uploads.interface.http.router -> auth.dependencies",
     "rag.interface.http.router -> auth.dependencies",

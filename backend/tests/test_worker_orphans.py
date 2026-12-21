@@ -70,6 +70,9 @@ def test_un_job_en_cola_reciente_no_se_reencola(db):
 
 def test_el_arranque_del_worker_no_encola_otra_vez_un_job_en_cola(db, monkeypatch):
     _job_en_cola(db)
+    # Sin este stub el arranque refresca el catálogo de modelos contra OpenRouter
+    # de verdad: el test sale a la red y su duración depende de ella.
+    monkeypatch.setattr(worker, "_refresh_catalog", lambda: None)
     monkeypatch.setattr(worker, "_start_late_videos", lambda: None)
     monkeypatch.setattr(worker, "_recover_regen", lambda: None)
     redis = AsyncMock()
