@@ -188,13 +188,10 @@ jobs:
         run: pytest tests --ignore=tests/step_defs -q -rf --tb=short
         working-directory: backend
 
-  # Caja negra automatizada: Schemathesis genera cientos de casos desde el
+  # Caja negra automatizada: Schemathesis genera miles de casos desde el
   # OpenAPI que expone FastAPI y verifica contratos (códigos, schemas, 500s).
-  # TODO: retirar continue-on-error cuando la primera pasada quede estable.
-  # Va en el paso, no en el job: con continue-on-error a nivel de job el check
-  # sale en rojo en cada commit y Render (autoDeployTrigger: checksPass) no
-  # desplegaría main. A nivel de paso el job queda en verde y el resultado sigue
-  # en el artefacto schemathesis-report.
+  # Bloquea: cualquier fallo pone el check en rojo. Qué chequeos corren y por
+  # qué se excluye alguno: backend/schemathesis.toml.
   api-contract:
     name: API contract (Schemathesis)
     runs-on: ubuntu-latest
@@ -260,14 +257,14 @@ jobs:
           echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
 
       - name: Run Schemathesis
-        continue-on-error: true
         # `shell: bash` añade -o pipefail: sin él, el `| tee` ocultaba los fallos.
         # Se excluye POST /api/auth/logout: con el Bearer compartido lo revoca
         # (jwt_blocklist) y el resto de operaciones solo recibe «Token revocado»
         # (401). El logout ya lo cubren las pruebas de pytest.
         shell: bash
         run: |
-          uvx --from 'schemathesis>=4,<5' schemathesis run \
+          uvx --from 'schemathesis>=4,<5' schemathesis \
+            --config-file backend/schemathesis.toml run \
             http://localhost:8000/openapi.json \
             --header "Authorization: Bearer ${{ steps.auth.outputs.token }}" \
             --max-examples 20 \
@@ -279,6 +276,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
+          retention-days: 14
           name: schemathesis-report
           path: |
             schemathesis-report.xml
@@ -418,15 +416,11 @@ jobs:
       - name: E2E BDD (Vite + backend LLM_FAKE)
         run: pnpm test:e2e
 
-      # Auditoría de accesibilidad (axe-core, WCAG 2.0 A/AA) reutilizando el
-      # mismo backend; el gate detecta violaciones serious/critical.
-      # TODO: quitar continue-on-error cuando se corrijan las violaciones que
-      # la primera pasada encontró (2026-07-08): color-contrast (marca
-      # text-accent-brand y 7 nodos más), list/listitem (gn-sidebar-nav-item
-      # directo bajo <ul> en el sidebar), button-name (1 botón icónico) y
-      # aria-input-field-name (1 select sin nombre accesible).
-      - name: A11y audit (axe-core, informativo)
-        continue-on-error: true
+      # Auditoría de accesibilidad (axe-core, WCAG 2.0/2.1 A/AA) reutilizando el
+      # mismo backend: falla ante cualquier violación serious/critical. Las de la
+      # primera pasada (2026-07-08: contraste, listas del sidebar, botón icónico y
+      # select sin nombre) ya están corregidas; 58/58 escenarios en verde.
+      - name: A11y audit (axe-core)
         run: pnpm test:a11y
 
       - name: Debug backend on failure
@@ -445,6 +439,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
+          retention-days: 14
           name: playwright-report
           path: |
             tests/playwright-report
