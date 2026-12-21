@@ -55,11 +55,39 @@ def test_verificacion_descarta_falsos_positivos(monkeypatch, data):
 
     def fake(prompt, schema, **k):
         if "respuesta_si" in str(schema):
-            return {"motivo": "razonable", "respuesta_si": True}
+            return {"respuestas": [{"n": 0, "motivo": "razonable", "respuesta_si": True}]}
         return _verdicts(fields, {path: "incorrecto"})
 
     monkeypatch.setattr(R, "_llm_json", fake)
     assert R.review_fields("Índices B-tree", fields) == []
+
+
+def test_verifica_todas_las_sospechas_en_una_sola_llamada(monkeypatch, data):
+    fields = R.iter_text_fields(data)
+    bad = {fields[1][0]: "incorrecto", fields[2][0]: "fuera_de_tema", fields[3][0]: "vacio"}
+    monkeypatch.setenv("OVA_CONTENT_REVIEW_VERIFY", "1")
+    verify_calls = []
+
+    def fake(prompt, schema, **k):
+        if "respuesta_si" not in str(schema):
+            return _verdicts(fields, bad)
+        verify_calls.append(prompt)
+        # [0] era un falso positivo, [1] se confirma, [2] no tiene respuesta: se conserva.
+        return {
+            "respuestas": [
+                {"n": 0, "motivo": "es correcto", "respuesta_si": True},
+                {"n": 1, "motivo": "habla de otro tema", "respuesta_si": False},
+            ]
+        }
+
+    monkeypatch.setattr(R, "_llm_json", fake)
+    got = R.review_fields("Índices B-tree", fields)
+
+    assert len(verify_calls) == 1
+    assert [(p["campo"], p["explicacion"]) for p in got] == [
+        (fields[2][0], "habla de otro tema"),
+        (fields[3][0], "revisión automática"),
+    ]
 
 
 def test_review_and_fix_reescribe_solo_el_campo_afectado(monkeypatch, spec, data):
