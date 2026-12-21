@@ -10,8 +10,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from auth.domain.user import AuthenticatedUser, TokenRevocation, UserAccess
-from auth.infrastructure.jwt import decode_session_token
 from core.database import commit_or_500
+from core.security import decode_session_token
 from models import RevokedToken, Role, User, UserRole
 
 
