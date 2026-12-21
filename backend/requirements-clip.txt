@@ -3,4 +3,4 @@
 # diagramas, logos o generación. Instalar: uv pip install -r requirements-clip.txt
 torch>=2.15.0
 torchvision>=0.29.2
-open-clip-torch>=3.3.0
+open-clip-torch>=4.3.0
