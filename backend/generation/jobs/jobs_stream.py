@@ -8,6 +8,7 @@ and owner-scoped; reuses `resource_to_dict` so it never leaks content/secrets (R
 
 import asyncio
 import json
+import time
 import uuid
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -23,7 +24,19 @@ from models import User
 
 router = APIRouter(tags=["Generación"])
 _POLL_SECONDS = 1.5
-_MAX_TICKS = 1200  # ~30 min safety cap (1200 * 1.5s) so a stuck job can't hold a conn forever
+# Sin cambios, cada lectura espera un poco más (hasta _MAX_POLL_SECONDS): una
+# fase larga del LLM no tiene por qué costar una consulta a la BD cada 1,5 s.
+# Cualquier cambio vuelve al ritmo rápido.
+_MAX_POLL_SECONDS = 5.0
+_BACKOFF = 1.5
+_MAX_STREAM_SECONDS = 30 * 60  # tope de seguridad: un job atascado no retiene la conexión
+
+
+def next_poll_delay(current: float, changed: bool) -> float:
+    """Espera hasta la siguiente lectura: rápida tras un cambio, creciente si no."""
+    if changed:
+        return _POLL_SECONDS
+    return min(current * _BACKOFF, _MAX_POLL_SECONDS)
 
 
 def _read_snapshot(read_status: GetJobStatus, job_id: uuid.UUID, user_id: uuid.UUID) -> dict | None:
@@ -52,7 +65,29 @@ def _resource_changes(snapshot: dict, seen: dict[str, str]) -> list[dict]:
     return changed
 
 
-@router.get("/{job_id}/stream", summary="Seguir el progreso del trabajo por SSE")
+@router.get(
+    "/{job_id}/stream",
+    summary="Seguir el progreso del trabajo por SSE",
+    # Documenta `text/event-stream` (no JSON) como tipo de la respuesta 200.
+    response_class=EventSourceResponse,
+    responses={
+        200: {
+            "description": "Eventos `progress`, `resource`, `done` y `error`.",
+            "content": {
+                "text/event-stream": {
+                    # Cada evento SSE: nombre y `data` (JSON serializado).
+                    "schema": {
+                        "type": "object",
+                        "properties": {
+                            "event": {"type": "string"},
+                            "data": {"type": "string"},
+                        },
+                    }
+                }
+            },
+        }
+    },
+)
 async def stream_job(
     job_id: str,
     request: Request,
@@ -78,7 +113,9 @@ async def stream_job(
             return
         last = None
         seen: dict[str, str] = {}
-        for _ in range(_MAX_TICKS):
+        delay = _POLL_SECONDS
+        deadline = time.monotonic() + _MAX_STREAM_SECONDS
+        while time.monotonic() < deadline:
             if await request.is_disconnected():
                 break
             snapshot = await run_in_threadpool(_read_snapshot, read_status, parsed, current_user.id)
@@ -86,7 +123,8 @@ async def stream_job(
                 yield {"event": "error", "data": json.dumps({"error": "job_not_found"})}
                 return
             payload = json.dumps(snapshot)
-            if payload != last:
+            changed = payload != last
+            if changed:
                 for res in _resource_changes(snapshot, seen):
                     event = dict(res)
                     if include == "content" and res["status"] in ("done", "degraded"):
@@ -99,6 +137,7 @@ async def stream_job(
             if is_stream_terminal(snapshot["status"]):
                 yield {"event": "done", "data": payload}
                 return
-            await asyncio.sleep(_POLL_SECONDS)
+            delay = next_poll_delay(delay, changed)
+            await asyncio.sleep(delay)
 
     return EventSourceResponse(event_stream(), headers={"Cache-Control": "no-cache"})

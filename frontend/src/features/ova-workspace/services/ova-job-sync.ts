@@ -63,7 +63,10 @@ export class OvaJobSyncRunner {
       credentials: "include",
       headers: { "X-Requested-With": "XMLHttpRequest" },
       signal: this.sseCtrl.signal,
-      openWhenHidden: true,
+      // Con la pestaña oculta se cierra el stream: el servidor deja de consultar
+      // la BD para nadie. El sondeo de respaldo (STREAM_HEARTBEAT_MS) sigue
+      // detectando el final y, al volver, el stream reabre con el estado completo.
+      openWhenHidden: false,
       onopen: (res) => {
         this.deps.setStreaming(res.ok);
         return Promise.resolve();

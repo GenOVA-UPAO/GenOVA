@@ -9,7 +9,9 @@ import type { UploadItem } from "../lib/upload-types";
 
 const MAX_UPLOAD_FILES = 5;
 /** Mientras algún archivo se indexa, la lista se consulta cada tanto hasta que termina. */
-const INDEXING_POLL_MS = 1500;
+// Cada 3 s hace la mitad de peticiones que cada 1,5 s; el aviso de «listo» llega
+// como mucho 1,5 s más tarde.
+const INDEXING_POLL_MS = 3000;
 
 export function uploadsKey(ovaId?: string) {
   return ["ova-temp-uploads", ovaId ?? "crear"] as const;

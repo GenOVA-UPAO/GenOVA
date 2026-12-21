@@ -8,6 +8,12 @@ on:
   schedule:
     - cron: '0 6 * * 1'  # análisis semanal (lunes 06:00 UTC)
 
+# Un push nuevo al mismo PR cancela el análisis anterior, ya superado. Sin
+# paths-ignore: «Analyze (*)» es check obligatorio y debe correr siempre.
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
