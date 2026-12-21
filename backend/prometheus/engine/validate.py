@@ -144,8 +144,3 @@ def resource_defects(html: str, prompt: str = "") -> list[str]:
     if drift:
         defects.append(drift)
     return defects
-
-
-# Reexport: el texto del contrato vive en llm/utils/output_contract.py (sin
-# dependencias) para evitar el ciclo utils→themes→prometheus→…→utils.
-from llm.utils.output_contract import output_contract as output_contract  # noqa: E402

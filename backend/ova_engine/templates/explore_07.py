@@ -400,10 +400,13 @@ def _calculate_plot_bounds(puntos: list[dict]) -> tuple[float, float, float, flo
     all_y: list[int] = []
     for pt in puntos:
         try:
-            all_x.append(int(pt.get("x", 0)))
-            all_y.append(int(pt.get("y", 0)))
+            x, y = int(pt.get("x", 0)), int(pt.get("y", 0))
         except (ValueError, TypeError):
-            pass
+            # Punto con coordenadas no numéricas (dato del LLM): no cuenta para
+            # los límites del gráfico; si no queda ninguno se usa 0..100.
+            continue
+        all_x.append(x)
+        all_y.append(y)
 
     if not all_x:
         all_x = [0, 100]
