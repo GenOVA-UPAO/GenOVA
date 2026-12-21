@@ -19,7 +19,7 @@ dependencies = [
     "pydantic[email]==2.14.4",
     "pydantic-settings==2.16.4",
     "slowapi==0.1.10",
-    "sse-starlette==3.7.1",
+    "sse-starlette==4.0.1",
     "arq==0.28.0",
     "sentry-sdk[fastapi]==2.73.0",
     "prometheus-fastapi-instrumentator==8.1.1",

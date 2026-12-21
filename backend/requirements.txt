@@ -10,7 +10,7 @@ python-multipart==0.0.36
 pydantic[email]==2.14.4
 pydantic-settings==2.16.4
 slowapi==0.1.10
-sse-starlette==3.7.1
+sse-starlette==4.0.1
 # Job queue + cache (B2/B3) — arq pulls redis-py, also used by slowapi storage
 arq==0.28.0
 # Observability
