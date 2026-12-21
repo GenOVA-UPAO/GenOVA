@@ -29,6 +29,7 @@ from core.http_middleware import ProcessTimeMiddleware, SecurityHeadersMiddlewar
 from core.input_guardrail import set_input_guardrail
 from core.logging_setup import RequestContextMiddleware, configure_logging
 from core.metrics import setup_metrics
+from core.openapi_errors import install_error_responses
 from core.openapi_ids import generate_operation_id
 from core.openapi_tags import OPENAPI_TAGS
 from core.rate_limit import limiter
@@ -341,3 +342,6 @@ app.include_router(ova_router, prefix="/api/ova", include_in_schema=False)
 app.include_router(editor_router, prefix="/api/ova", include_in_schema=False)
 app.include_router(ova_jobs_router, prefix="/api/ova/jobs", include_in_schema=False)
 app.include_router(ova_jobs_stream_router, prefix="/api/ova/jobs", include_in_schema=False)
+
+# 400/401/403/404/409 comunes en el contrato OpenAPI (ver core/openapi_errors.py).
+install_error_responses(app)

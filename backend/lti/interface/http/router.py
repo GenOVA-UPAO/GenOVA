@@ -22,6 +22,7 @@ from starlette.concurrency import run_in_threadpool
 
 from core.config import settings
 from core.database import get_db
+from core.openapi_errors import documented
 from core.openapi_tags import TAG_LTI
 from core.rate_limit import limiter
 from lti.domain.errors import LtiError
@@ -37,7 +38,18 @@ from lti.service import (
 )
 
 logger = structlog.get_logger(__name__)
-router = APIRouter(prefix="/lti", tags=[TAG_LTI])
+# Los errores del lanzamiento LTI se muestran dentro del LMS: son páginas HTML.
+router = APIRouter(
+    prefix="/lti",
+    tags=[TAG_LTI],
+    responses={
+        **documented(401, media_type="text/html"),
+        400: {
+            "description": "Lanzamiento LTI inválido.",
+            "content": {"text/html": {"schema": {"type": "string"}}},
+        },
+    },
+)
 
 # Token de sesión LTI = JWT HS256: tres segmentos base64url separados por puntos.
 _SESSION_TOKEN = re.compile(r"[A-Za-z0-9_-]{1,2048}\.[A-Za-z0-9_-]{1,2048}\.[A-Za-z0-9_-]{1,512}")
@@ -287,7 +299,12 @@ def play_content(token: str, path: str, service: Service):
     )
 
 
-@router.post("/play/{token}/score", summary="Publicar la nota de la OVA en el LMS (AGS)")
+@router.post(
+    "/play/{token}/score",
+    summary="Publicar la nota de la OVA en el LMS (AGS)",
+    # La llama el JS del reproductor: sus errores son JSON, no la página HTML.
+    responses=documented(400, 401),
+)
 @limiter.limit("30/minute")
 def play_score(
     token: str,

@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from auth.dependencies import require_permission
 from auth.infrastructure.smtp_email import email_configured, send_reset_email
+from core.openapi_errors import documented
 from core.rate_limit import limiter
 from models import User
 from users.application.dto import (
@@ -74,7 +75,9 @@ def unlock_user(
 
 
 @router.post(
-    "/{user_id}/reset-password-email", summary="Enviar correo de restablecimiento a un usuario"
+    "/{user_id}/reset-password-email",
+    summary="Enviar correo de restablecimiento a un usuario",
+    responses=documented(503),
 )
 @limiter.limit("5/minute")
 def trigger_reset_email(
