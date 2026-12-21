@@ -6,11 +6,11 @@ from core.database import get_db
 from core.educational_metadata import metadata_from_ova
 from core.pagination import page_meta
 from generation.jobs.jobs_service import sweep_stale_jobs_for_ovas
+from ova.application.access import _is_admin
 from ova.application.dto import ExportOvaInput, OvaListQuery
 from ova.container import OvaUseCases, build_ova
 from ova.domain.errors import OvaError
 from ova.domain.model import Ova, OvaActor
-from ova.interface.http._shared import _is_admin
 from ova.interface.http.error_map import ova_error_to_response
 from ova.interface.http.export_router import _download_response
 

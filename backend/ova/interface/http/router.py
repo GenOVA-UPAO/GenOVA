@@ -7,12 +7,12 @@ from auth.dependencies import get_current_user, require_permission
 from core.database import get_db
 from core.text import ova_title
 from models import User
+from ova.application.access import _is_admin
 from ova.application.dto import ExportOvaInput, SaveOvaInput
 from ova.application.llm_helpers import _enabled_llm_options
 from ova.container import OvaUseCases, build_ova
 from ova.domain.errors import OvaEditError, OvaNotFound
 from ova.domain.model import OvaActor, OvaPhase
-from ova.interface.http._shared import _is_admin
 from ova.interface.http.export_router import _content_disposition
 
 router = APIRouter()
