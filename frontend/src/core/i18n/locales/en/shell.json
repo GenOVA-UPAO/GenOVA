@@ -55,5 +55,6 @@
   "pagina_no_encontrada": "Page not found",
   "despertando_servidor": "Waking up the server… the first time it can take up to a minute",
   "hola_nombre": "Hi, {{name}}",
-  "te_damos_la_bienvenida": "Welcome"
+  "te_damos_la_bienvenida": "Welcome",
+  "tu_espacio_esta_listo": "Your OVA workspace is ready"
 }

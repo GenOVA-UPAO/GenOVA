@@ -1,0 +1,20 @@
+/* Entrada de la columna del formulario: CSS y no motion para que el formulario sea
+   visible desde el primer render (pruebas, lectores de pantalla) y no dependa de JS. */
+@media (prefers-reduced-motion: no-preference) {
+  .auth-enter {
+    animation: auth-rise 450ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation-delay: calc(var(--i, 0) * 50ms + 40ms);
+  }
+
+  /* Mientras la intro tapa la pantalla, la entrada espera a que se recoja. */
+  body:has(.genova-intro) .auth-enter {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes auth-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

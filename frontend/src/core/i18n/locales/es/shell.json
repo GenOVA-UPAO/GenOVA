@@ -55,5 +55,6 @@
   "pagina_no_encontrada": "Página no encontrada",
   "despertando_servidor": "Despertando el servidor… puede tardar hasta un minuto la primera vez",
   "hola_nombre": "Hola, {{name}}",
-  "te_damos_la_bienvenida": "Te damos la bienvenida"
+  "te_damos_la_bienvenida": "Te damos la bienvenida",
+  "tu_espacio_esta_listo": "Tu espacio de OVAs está listo"
 }
