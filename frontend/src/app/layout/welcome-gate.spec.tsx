@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as brandMotion from "@/core/lib/brand-motion";
 
@@ -10,6 +10,12 @@ vi.mock("@/core/auth/auth-store", () => ({
 import { WelcomeGate } from "./welcome-gate";
 
 describe("WelcomeGate", () => {
+  // La bienvenida se carga en diferido: se precarga para que la prueba no dependa
+  // de lo que tarde la transformación del módulo con la suite en paralelo.
+  beforeAll(async () => {
+    await import("./welcome-transition");
+  });
+
   beforeEach(() => {
     brandMotion.clearWelcome();
     vi.restoreAllMocks();
@@ -20,11 +26,12 @@ describe("WelcomeGate", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("saluda por el nombre y consume la petición", () => {
+  it("saluda por el nombre y consume la petición", async () => {
     vi.spyOn(brandMotion, "isWelcomePending").mockReturnValue(true);
     const clear = vi.spyOn(brandMotion, "clearWelcome");
     render(<WelcomeGate />);
-    expect(screen.getByRole("status")).toHaveTextContent("Hola, Ana");
+    expect(await screen.findByRole("status", {}, { timeout: 5000 })).toHaveTextContent("Hola, Ana");
+    expect(screen.getByRole("status")).toHaveTextContent("Tu espacio de OVAs está listo");
     expect(clear).toHaveBeenCalled();
   });
 });
