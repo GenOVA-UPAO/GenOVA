@@ -9,6 +9,7 @@ Uso:  pytest tests/test_infra_config.py -v
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -237,6 +238,40 @@ def test_ci_contrato_y_accesibilidad_bloquean():
     assert "--config-file backend/schemathesis.toml" in schemathesis["run"]
     a11y = next(p for p in jobs["e2e"]["steps"] if "pnpm test:a11y" in str(p.get("run")))
     assert not a11y.get("continue-on-error")
+
+
+def _run_change_detection(tmp_path, event: str, files: str) -> dict[str, str]:
+    jobs = yaml.safe_load(_read(".github/workflows/ci.yml"))["jobs"]
+    script = jobs["cambios"]["steps"][1]["run"].replace(
+        "files=$(git diff --name-only HEAD^1 HEAD)", 'files="$FILES"'
+    )
+    output = tmp_path / "out"
+    env = {**os.environ, "EVENT": event, "FILES": files, "GITHUB_OUTPUT": str(output)}
+    subprocess.run(["bash", "-c", script], env=env, check=True, capture_output=True, timeout=30)
+    return dict(line.split("=", 1) for line in output.read_text().split())
+
+
+@pytest.mark.parametrize(
+    ("event", "files", "esperado"),
+    [
+        ("pull_request", "backend/main.py\nreadme.md", {"backend": "true", "frontend": "false"}),
+        ("pull_request", "frontend/src/a.ts", {"backend": "false", "frontend": "true"}),
+        ("pull_request", "readme.md\ndocs/guia.md", {"backend": "false", "frontend": "false"}),
+        ("pull_request", ".github/workflows/ci.yml", {"backend": "true", "frontend": "true"}),
+        # Los push a develop/main despliegan: corren todo siempre.
+        ("push", "readme.md", {"backend": "true", "frontend": "true"}),
+    ],
+)
+def test_ci_solo_corre_lo_que_el_pr_puede_romper(tmp_path, event, files, esperado):
+    assert _run_change_detection(tmp_path, event, files) == esperado
+
+
+def test_ci_e2e_no_se_salta_porque_un_job_previo_se_salto():
+    jobs = yaml.safe_load(_read(".github/workflows/ci.yml"))["jobs"]
+    condition = jobs["e2e"]["if"]
+    assert "!cancelled()" in condition and "!failure()" in condition
+    gated = [name for name, job in jobs.items() if "needs.cambios.outputs" in str(job.get("if"))]
+    assert {"lint-backend", "backend-unit", "api-contract", "frontend-vitest", "e2e"} <= set(gated)
 
 
 # ── `pnpm dev:docker` ─────────────────────────────────────────────────────────

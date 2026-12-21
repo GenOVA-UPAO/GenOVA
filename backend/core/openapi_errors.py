@@ -109,6 +109,7 @@ def install_error_responses(app: FastAPI) -> None:
 _SPECIFIC = {
     400: "Petición inválida.",
     401: "Credenciales, ticket o sesión LTI inválidos.",
+    403: "Acceso denegado (p. ej. cuenta bloqueada temporalmente tras varios intentos).",
     404: "El recurso no existe o no pertenece a la sesión.",
     409: "Conflicto con el estado actual del recurso.",
     503: "Servicio externo no configurado (p. ej. SMTP).",
