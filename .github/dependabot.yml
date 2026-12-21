@@ -36,6 +36,11 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@eslint/js"
         update-types: ["version-update:semver-major"]
+      # jsdom 31.3.0 rompe vitest 5.1.2 ("Vitest cannot read the bytes of a jsdom
+      # Blob"): falla ova-edit-view.spec.tsx (ver #278). frontend/package.json lo
+      # fija en 31.2.0. Quitar ambas cosas cuando una versión de vitest lo admita.
+      - dependency-name: "jsdom"
+        versions: [">=31.3.0"]
 
   # Backend: ecosystem 'uv' (actualiza pyproject.toml + uv.lock juntos).
   # NOTA: requirements.txt es un espejo; tras un PR de uv corre
@@ -59,3 +64,7 @@ updates:
       # falla cada semana. Quitar cuando instructor admita jiter>=0.16.
       - dependency-name: "openai"
         versions: [">3.3.0"]
+      # supabase 2.34.x exige httpx<0.29: con httpx 0.29 uv no puede resolver y
+      # el job semanal falla. Quitar cuando supabase admita httpx>=0.29.
+      - dependency-name: "httpx"
+        versions: [">=0.29.0"]
