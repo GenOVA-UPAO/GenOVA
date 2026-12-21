@@ -13,6 +13,12 @@ export class OvaJobsApiService {
     return apiJson(`/api/jobs?ova_id=${ovaId}`);
   }
 
+  /** El último job de cada OVA en una sola petición (máx. 50 OVAs). */
+  getJobsByOvaIds(ovaIds: readonly string[]): Promise<{ jobs: unknown[] }> {
+    const qs = new URLSearchParams(ovaIds.map((id) => ["ova_ids", id]));
+    return apiJson(`/api/jobs/por-ovas?${qs.toString()}`);
+  }
+
   getResourceContent(jobId: string, resourceId: string): Promise<unknown> {
     return apiJson(`/api/jobs/${jobId}/resources/${resourceId}/content`);
   }

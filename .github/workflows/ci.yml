@@ -13,8 +13,45 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # En un PR solo corre lo que el cambio puede romper: un PR de solo backend no
+  # instala ni prueba el frontend y viceversa (los docs no corren nada). Los
+  # push a develop/main (los que despliegan) corren siempre todo. Un job
+  # saltado por `if` cuenta como superado para los checks requeridos.
+  cambios:
+    name: Detectar cambios
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.diff.outputs.backend }}
+      frontend: ${{ steps.diff.outputs.frontend }}
+    steps:
+      # En un PR el checkout es el merge commit: su primer padre es la base.
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 2 }
+
+      - id: diff
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" != "pull_request" ]; then
+            { echo "backend=true"; echo "frontend=true"; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only HEAD^1 HEAD)
+          printf '%s\n' "$files"
+          backend=false
+          frontend=false
+          if grep -qx '.github/workflows/ci.yml' <<< "$files"; then backend=true; frontend=true; fi
+          if grep -q '^backend/' <<< "$files"; then backend=true; fi
+          # Todo lo que no es backend ni documentación (frontend, tests E2E, lockfiles, configs).
+          if grep -v '^backend/' <<< "$files" | grep -vE '(\.md$|^docs/)' | grep -q .; then frontend=true; fi
+          { echo "backend=$backend"; echo "frontend=$frontend"; } >> "$GITHUB_OUTPUT"
+
   lint-frontend:
     name: Lint Frontend
+    needs: cambios
+    if: needs.cambios.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -30,6 +67,8 @@ jobs:
 
   typecheck-frontend:
     name: Typecheck Frontend (tsc)
+    needs: cambios
+    if: needs.cambios.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -45,6 +84,8 @@ jobs:
 
   lint-backend:
     name: Lint Backend
+    needs: cambios
+    if: needs.cambios.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -68,6 +109,8 @@ jobs:
 
   backend-bdd:
     name: Backend BDD (pytest-bdd)
+    needs: cambios
+    if: needs.cambios.outputs.backend == 'true'
     runs-on: ubuntu-latest
     # Postgres efímero con pgvector (mismo motor que Supabase: PG17 + extensión
     # vector). CI deja de depender de un proyecto Supabase externo por secreto.
@@ -148,6 +191,8 @@ jobs:
   # migraciones aplicadas para que también corran los tests que lo requieren.
   backend-unit:
     name: Backend unit (pytest)
+    needs: cambios
+    if: needs.cambios.outputs.backend == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -194,6 +239,8 @@ jobs:
   # qué se excluye alguno: backend/schemathesis.toml.
   api-contract:
     name: API contract (Schemathesis)
+    needs: cambios
+    if: needs.cambios.outputs.backend == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -284,6 +331,8 @@ jobs:
 
   frontend-unit:
     name: Frontend Unit BDD (cucumber-js)
+    needs: cambios
+    if: needs.cambios.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -299,6 +348,8 @@ jobs:
 
   frontend-vitest:
     name: Frontend Unit (vitest)
+    needs: cambios
+    if: needs.cambios.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -339,7 +390,11 @@ jobs:
   e2e:
     name: E2E BDD (playwright-bdd)
     runs-on: ubuntu-latest
-    needs: [lint-frontend, typecheck-frontend, lint-backend, backend-bdd, frontend-unit, frontend-vitest]
+    needs: [cambios, lint-frontend, typecheck-frontend, lint-backend, backend-bdd, frontend-unit, frontend-vitest]
+    # Los jobs previos pueden haberse saltado por el filtro de rutas: eso no es un fallo.
+    if: >-
+      !cancelled() && !failure()
+      && (needs.cambios.outputs.frontend == 'true' || needs.cambios.outputs.backend == 'true')
     services:
       postgres:
         image: pgvector/pgvector:pg17

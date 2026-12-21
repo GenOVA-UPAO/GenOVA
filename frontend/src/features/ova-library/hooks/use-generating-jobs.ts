@@ -1,4 +1,4 @@
-import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
 import { useCurrentUser } from "@/core/auth/auth-store";
@@ -11,8 +11,13 @@ import { ovaKeys } from "./use-ova-library";
 
 const POLL_MS = 4000;
 // Solo un job en cola o en curso puede avanzar. Cualquier otro estado (terminal,
-// o "none" cuando el usuario no tiene job para ese OVA) detiene el sondeo.
+// o "none" cuando el usuario no tiene job para ese OVA) no necesita más sondeo.
 const ACTIVE = new Set(["queued", "running"]);
+const JOBS_KEY = "ovaJobs";
+
+type JobsByOva = Record<string, JobPollData>;
+
+const isActive = (job: JobPollData | undefined) => ACTIVE.has(job?.status ?? "");
 
 function computeProgress(job: JobPollData | null): { done: number; total: number } | null {
   if (!job?.resources?.length) return null;
@@ -21,56 +26,63 @@ function computeProgress(job: JobPollData | null): { done: number; total: number
   return { done, total };
 }
 
-/** Sondea el progreso de jobs para OVAs con estado "generando" mediante TanStack Query. */
+/**
+ * Sondea el progreso de los OVAs propios en "generando" con UNA petición por
+ * ciclo para todos ellos (antes, una por OVA cada 4 s).
+ */
 export function useGeneratingJobs(ovas: OvaListItem[]) {
   const qc = useQueryClient();
   const userId = useCurrentUser()?.id;
-  // GET /api/jobs?ova_id= solo ve los jobs propios: los OVAs ajenos (alcance
-  // "todos" del admin) siempre responderían "none", así que no se sondean.
-  const generatingOvas = ovas.filter((o) => o.status === "generando" && isOwnOva(o, userId));
-  const ids = generatingOvas.map((o) => o.id);
+  // La consulta solo ve los jobs propios: los OVAs ajenos (alcance "todos" del
+  // admin) siempre responderían "none", así que no se sondean.
+  const ids = ovas
+    .filter((o) => o.status === "generando" && isOwnOva(o, userId))
+    .map((o) => o.id)
+    .sort((a, b) => a.localeCompare(b));
+  const queryKey = [JOBS_KEY, ...ids];
 
-  const results = useQueries({
-    queries: ids.map((ovaId) => ({
-      queryKey: ["ovaJob", ovaId],
-      queryFn: async (): Promise<JobPollData> => {
-        const data = (await ovaJobsApi.getJobByOvaId(ovaId)) as JobPollData;
-        // Al terminar el job, el backend saca al OVA de "generando": se refresca
-        // la lista para que la tarjeta deje de verse ocupada (y se desmonte este sondeo).
-        if (!ACTIVE.has(data.status ?? "")) void qc.invalidateQueries({ queryKey: ovaKeys.all });
-        return data;
-      },
-      staleTime: 0,
-      refetchInterval: (query: { state: { data?: JobPollData } }) =>
-        ACTIVE.has(query.state.data?.status ?? "") ? POLL_MS : false,
-    })),
+  const { data } = useQuery({
+    queryKey,
+    enabled: ids.length > 0,
+    queryFn: async (): Promise<JobsByOva> => {
+      const previous = qc.getQueryData<JobsByOva>(queryKey);
+      const { jobs } = await ovaJobsApi.getJobsByOvaIds(ids);
+      const byOva: JobsByOva = {};
+      for (const job of jobs as JobPollData[]) if (job.ova_id) byOva[job.ova_id] = job;
+      // Un job que deja de avanzar saca al OVA de "generando" en el backend: se
+      // refresca la lista (una vez por OVA) para que la tarjeta deje de verse ocupada.
+      const finished = ids.some((id) => !isActive(byOva[id]) && (!previous || isActive(previous[id])));
+      if (finished) void qc.invalidateQueries({ queryKey: ovaKeys.all });
+      return byOva;
+    },
+    staleTime: 0,
+    refetchInterval: (query) =>
+      Object.values(query.state.data ?? {}).some(isActive) ? POLL_MS : false,
   });
 
   const jobs: Record<string, OvaJobInfo> = {};
-  ids.forEach((ovaId, i) => {
-    const data = results[i]?.data;
+  for (const ovaId of ids) {
+    const job = data?.[ovaId];
     // "none": el OVA no tiene job del usuario; no hay progreso que mostrar.
-    if (!data || data.status === "none") return;
+    if (!job || job.status === "none") continue;
     jobs[ovaId] = {
-      jobId: data.job_id ?? null,
-      status: data.status ?? null,
-      progress: computeProgress(data),
-      isInterrupted: data.status === "interrupted",
+      jobId: job.job_id ?? null,
+      status: job.status ?? null,
+      progress: computeProgress(job),
+      isInterrupted: job.status === "interrupted",
     };
-  });
+  }
 
   const resume = useCallback(
     async (ovaId: string) => {
-      const data = qc.getQueryData<JobPollData>(["ovaJob", ovaId]);
-      if (!data?.job_id) return;
-      await ovaJobsApi.resumeJob(data.job_id, []);
-      await qc.invalidateQueries({ queryKey: ["ovaJob", ovaId] });
+      const jobId = data?.[ovaId]?.job_id;
+      if (!jobId) return;
+      await ovaJobsApi.resumeJob(jobId, []);
+      await qc.invalidateQueries({ queryKey: [JOBS_KEY] });
       await qc.invalidateQueries({ queryKey: ovaKeys.all });
     },
-    [qc],
+    [qc, data],
   );
 
-  const hasActiveJobs = generatingOvas.length > 0;
-
-  return { jobs, resume, hasActiveJobs };
+  return { jobs, resume, hasActiveJobs: ids.length > 0 };
 }

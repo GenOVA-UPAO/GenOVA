@@ -41,7 +41,7 @@ class LoginRequest(BaseModel):
     "/login",
     tags=["Autenticación"],
     summary="Iniciar sesión y recibir la cookie de sesión",
-    responses=documented(401),
+    responses=documented(401, 403),
 )
 @limiter.limit("10/minute")
 def login(

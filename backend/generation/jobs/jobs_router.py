@@ -7,7 +7,9 @@ All four endpoints require auth (cookie JWT) and the mutating one is rate-limite
 `str(e)` or tokens.
 """
 
-from fastapi import APIRouter, Depends, Request, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import JSONResponse
 
 from auth.dependencies import get_current_user, require_permission
@@ -120,6 +122,32 @@ def find_job(
     except GenerationError as err:
         return generation_error_to_response(err)
     return view.as_dict()
+
+
+# Tope de OVAs por consulta: una página de la biblioteca nunca pasa de 12-100.
+_MAX_BATCH_OVAS = 50
+
+
+@router.get("/por-ovas", summary="Consultar el último trabajo de varias OVAs")
+def find_jobs(
+    ova_ids: Annotated[list[str], Query(min_length=1, max_length=_MAX_BATCH_OVAS)],
+    current_user: User = Depends(get_current_user),
+    uc: GenerationUseCases = Depends(build_generation),
+):
+    """Como `GET /api/jobs?ova_id=` para varias OVAs en una sola petición.
+
+    La biblioteca sondeaba una petición por OVA en generación cada 4 s; ahora
+    hace una sola. Cada OVA sin trabajo propio (o con un id inválido) viene con
+    `status: "none"`, igual que en la consulta individual."""
+    jobs = []
+    for ova_id in dict.fromkeys(ova_ids):
+        parsed = _parse_uuid(ova_id)
+        try:
+            view = uc.find_job_by_ova.execute(parsed, current_user.id) if parsed else None
+        except GenerationError:
+            view = None
+        jobs.append(view.as_dict() if view is not None else _no_job(ova_id))
+    return {"jobs": jobs}
 
 
 @router.get("/{job_id}", summary="Consultar el estado de un trabajo")
