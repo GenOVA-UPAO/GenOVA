@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -105,7 +106,7 @@ export function ApplyModelForm({
   );
 }
 
-function applyLabel(count: number, t: (key: string, opts?: Record<string, unknown>) => string): string {
+function applyLabel(count: number, t: TFunction): string {
   if (count === 0) return t("tasks.apply");
   return t("tasks.applyToTasks", { count });
 }

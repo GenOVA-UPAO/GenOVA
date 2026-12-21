@@ -69,7 +69,15 @@ def init_sentry() -> bool:
         environment=os.getenv("SENTRY_ENVIRONMENT") or settings.env,
         release=os.getenv("SENTRY_RELEASE") or os.getenv("RENDER_GIT_COMMIT") or None,
         traces_sample_rate=settings.sentry_traces_sample_rate,
-        send_default_pii=False,  # nunca enviar PII (correos, tokens) a Sentry
+        # sentry-sdk 3 sustituyó send_default_pii por data_collection: nunca
+        # enviar PII (usuario, cookies, cuerpos, prompts/respuestas de IA).
+        data_collection={
+            "user_info": False,
+            "cookies": {"mode": "off"},
+            "http_bodies": [],
+            "gen_ai": {"inputs": False, "outputs": False},
+            "mcp": {"inputs": False, "outputs": False},
+        },
         max_request_body_size="never",
         before_send=scrub_event,
     )

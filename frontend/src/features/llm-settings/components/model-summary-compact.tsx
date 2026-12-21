@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { Icon } from "@/core/components/icon";
@@ -50,7 +51,7 @@ export function ModelSummaryCompact({ id, model, connection }: Readonly<ModelSum
   );
 }
 
-function compactPrice(facts: ModelFacts, t: (key: string, opts?: Record<string, unknown>) => string): string | null {
+function compactPrice(facts: ModelFacts, t: TFunction): string | null {
   if (facts.free) return t("catalog.free");
   if (facts.media) return priceDescription(facts);
   if (facts.variable) return t("facts.variablePrice");

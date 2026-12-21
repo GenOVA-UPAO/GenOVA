@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { type SyntheticEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -37,7 +38,7 @@ interface RoleFormModalProps {
 function getRoleModalTexts(
   editingRole: Role | null,
   isSubmitting: boolean,
-  t: (key: string, opt?: Record<string, unknown>) => string,
+  t: TFunction,
 ) {
   const isEditing = editingRole !== null;
   const title = isEditing

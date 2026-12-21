@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -71,12 +72,12 @@ export function ModelSummaryFull({ id, model, connection }: Readonly<ModelSummar
   );
 }
 
-function mediaValue(facts: ModelFacts, t: (key: string, opts?: Record<string, unknown>) => string): ReactNode {
+function mediaValue(facts: ModelFacts, t: TFunction): ReactNode {
   if (facts.free) return <span className="text-success-strong">{t("catalog.free")}</span>;
   return <span title={priceDescription(facts)}>{priceSummary(facts)}</span>;
 }
 
-function priceValue(facts: ModelFacts, value: number | null, t: (key: string, opts?: Record<string, unknown>) => string): ReactNode {
+function priceValue(facts: ModelFacts, value: number | null, t: TFunction): ReactNode {
   if (facts.free) return <span className="text-success-strong">{t("catalog.free")}</span>;
   if (facts.variable)
     return <span title={t("facts.variableHint")}>{t("facts.variable")}</span>;
