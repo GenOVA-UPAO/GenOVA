@@ -2,7 +2,7 @@
 name = "genova-backend"
 version = "0.1.0"
 description = "GenOVA backend — FastAPI service for AI-assisted Virtual Learning Objects (OVA) with SCORM 1.2 export."
-requires-python = ">=3.11"
+requires-python = ">=3.11.5"
 readme = "../readme.md"
 
 # Mirror of requirements.txt — kept in sync manually.
