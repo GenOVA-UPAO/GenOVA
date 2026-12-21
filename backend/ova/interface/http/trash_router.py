@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, Query, Request
 
 from auth.dependencies import get_current_user
+from core.config import settings
 from core.pagination import page_meta
 from core.rate_limit import limiter
 from ova.application.dto import ManageOvaInput, TrashPageInput
@@ -59,6 +60,8 @@ def list_trashed_ovas(
     return {
         "ovas": [_ova_to_dict(item, include_owner=actor.is_admin) for item in result.ovas],
         **page_meta(result.total_items, result.page, result.limit),
+        # Días tras los que la papelera se vacía sola; null = nunca.
+        "retention_days": settings.trash_retention_days or None,
     }
 
 

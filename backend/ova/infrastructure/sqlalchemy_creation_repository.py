@@ -12,6 +12,7 @@ from core.database import commit_or_500
 from models import Ova, OvaPhase, OvaVersion, User
 from ova.domain.model import OvaDuplicateSource
 from ova.domain.model import OvaPhase as DomainOvaPhase
+from ova.infrastructure.scorm_package_cleaner import point_ova_to_package
 from rag import tie_uploads_to_ova
 
 logger = structlog.get_logger(__name__)
@@ -78,8 +79,7 @@ class SqlAlchemyOvaCreationRepository:
         file_path: str | None,
     ) -> None:
         ova = self._ovas[ova_id]
-        ova.storage_key = storage_key
-        ova.file_path = file_path
+        point_ova_to_package(self._db, ova, storage_key, file_path)
         ova.current_version_id = version_id
 
     def tie_uploads_to_ova(
@@ -174,7 +174,8 @@ class SqlAlchemyOvaCreationRepository:
                 for p in phases
             ],
         )
-        ova.storage_key, ova.file_path = self._persist_scorm_zip(zip_bytes, user_id, ova_id, 1)
+        storage_key, file_path = self._persist_scorm_zip(zip_bytes, user_id, ova_id, 1)
+        point_ova_to_package(self._db, ova, storage_key, file_path)
 
     def commit(self, operation: str) -> None:
         commit_or_500(self._db, operation)

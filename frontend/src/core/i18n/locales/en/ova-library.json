@@ -170,6 +170,8 @@
   "paginacion_de_la_biblioteca": "Library pagination",
   "papelera": "Trash",
   "ovas_movidos_a_la_papelera_restauralos_o_eliminalos_definitivamente": "OVAs moved to trash. Restore them or delete them permanently.",
+  "trashRetention_one": "OVAs moved to trash. Restore them or delete them permanently; after {{count}} day they are deleted automatically.",
+  "trashRetention_other": "OVAs moved to trash. Restore them or delete them permanently; after {{count}} days they are deleted automatically.",
   "paginacion_de_la_papelera": "Trash pagination",
   "alcance_de_la_biblioteca": "Library scope",
   "todos_los_usuarios": "All users",

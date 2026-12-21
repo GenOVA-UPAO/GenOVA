@@ -22,6 +22,7 @@ from sqlalchemy import select
 
 from core.educational_metadata import EducationalMetadata, metadata_from_ova
 from models import Ova, OvaPhase, OvaVersion
+from ova import point_ova_to_package
 
 logger = structlog.get_logger(__name__)
 
@@ -103,8 +104,7 @@ def _point_to(snap: _Snapshot, storage_key: str | None, file_path: str | None) -
                 or (snap.metadata is not None and metadata_from_ova(ova) != snap.metadata)):
             db.rollback()
             return None
-        ova.storage_key = storage_key
-        ova.file_path = file_path
+        point_ova_to_package(db, ova, storage_key, file_path)
         db.commit()
         return True
     except Exception:

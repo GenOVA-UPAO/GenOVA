@@ -185,7 +185,7 @@ def merge_resumed_resources(db: Session, job: OvaJob, resource_ids: list[uuid.UU
                 "title": row["title"],
             }
         )
-    _persist_scorm(ova, ova.title, phases_data, str(job.user_id))
+    _persist_scorm(db, ova, ova.title, phases_data, str(job.user_id))
     ova.current_version_id = version.id
     db.commit()
     logger.info(
