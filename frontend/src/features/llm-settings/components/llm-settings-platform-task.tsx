@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import type { LlmSettingsStore } from "../hooks/llm-settings-store.types";
@@ -32,7 +33,7 @@ export function LlmSettingsPlatformTask({ tipo, label }: Readonly<LlmSettingsPla
 function platformSummary(
   store: LlmSettingsStore,
   tipo: string,
-  t: (key: string, opts?: Record<string, unknown>) => string,
+  t: TFunction,
 ): { name: string; detail: string } {
   const entry = platformEntry(store, tipo);
   if (!entry) return { name: t("tasks.noModel"), detail: "" };
@@ -58,7 +59,7 @@ function platformFallbackCount(store: LlmSettingsStore, tipo: string): number {
   return store.platform?.fallbacks?.[tipo]?.length ?? 0;
 }
 
-function fallbackText(count: number, t: (key: string, opts?: Record<string, unknown>) => string): string {
+function fallbackText(count: number, t: TFunction): string {
   if (count === 0) return "";
   return ` · ${t("tasks.fallbackItemCount", { count })}`;
 }

@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import type { AnalyticsData } from "../lib/types";
@@ -14,7 +15,7 @@ interface Metric {
 
 function readyMetric(
   data: AnalyticsData,
-  t: (key: string, opt?: Record<string, unknown>) => string,
+  t: TFunction,
 ): Metric {
   const ready = Object.hasOwn(data.ova_by_status, "listo") ? data.ova_by_status.listo : 0;
   // Mismo denominador que «OVAs por estado», para que ambos porcentajes cuadren.
@@ -31,7 +32,7 @@ function readyMetric(
 
 function buildMetrics(
   data: AnalyticsData,
-  t: (key: string, opt?: Record<string, unknown>) => string,
+  t: TFunction,
 ): Metric[] {
   const people =
     data.scope === "platform"

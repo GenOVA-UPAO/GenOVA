@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -56,7 +57,7 @@ function errorView(error: string, onRetry: () => void, t: (key: string) => strin
   );
 }
 
-function outcome(result: ModelTestResult, onRetry: () => void, t: (key: string, opts?: Record<string, unknown>) => string): ReactNode {
+function outcome(result: ModelTestResult, onRetry: () => void, t: TFunction): ReactNode {
   const { tone, title, hint } = modelTestOutcome(result);
   const style = TONE_STYLE[tone];
   const latency = formatLatency(result.latency_ms);
@@ -89,7 +90,7 @@ function outcome(result: ModelTestResult, onRetry: () => void, t: (key: string, 
 }
 
 /** «Responde en 812 ms», «Genera imágenes en 6,1 s» o «Clave no válida (tras 180 ms)». */
-function headline(ok: boolean, title: string, latency: string | null, t: (key: string, opts?: Record<string, unknown>) => string): string {
+function headline(ok: boolean, title: string, latency: string | null, t: TFunction): string {
   if (ok) return latency ? t("test.okLatency", { title, latency }) : title;
   return latency ? t("test.failLatency", { title, latency }) : title;
 }

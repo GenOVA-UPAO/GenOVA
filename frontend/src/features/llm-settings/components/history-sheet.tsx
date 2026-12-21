@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -96,7 +97,7 @@ export function HistorySheet({
 function restoreMessage(
   pending: PendingRestore | null,
   dirty: boolean,
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: TFunction,
 ): string {
   if (!pending) return "";
   const base = pending.undo
