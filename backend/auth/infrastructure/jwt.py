@@ -9,16 +9,13 @@ import jwt
 from fastapi.responses import JSONResponse
 
 from auth.infrastructure.cookies import set_auth_cookie
-from core.security import (  # noqa: F401 — re-export: decode_session_token vive en core
+from core.security import (
     JWT_ALGORITHM,
     JWT_AUDIENCE,
     JWT_EXPIRES_MINUTES,
     JWT_ISSUER,
     JWT_REMEMBER_MINUTES,
     JWT_SECRET,
-)
-from core.security import (
-    decode_session_token as decode_session_token,
 )
 
 
