@@ -14,6 +14,7 @@ import { prefetchRoutesWhenIdle } from "../pages";
 import { useFullBleed } from "./lib/use-full-bleed";
 import { Navbar } from "./navbar";
 import { Sidebar } from "./sidebar";
+import { WelcomeGate } from "./welcome-gate";
 
 const LlmSettingsModal = lazy(async () => {
   const mod = await import("@/features/llm-settings/components/llm-settings-modal");
@@ -87,6 +88,7 @@ export function AppLayout() {
       <Suspense fallback={null}>
         <LazyToaster position="top-right" richColors closeButton />
       </Suspense>
+      <WelcomeGate />
     </div>
     </LlmSettingsModalSlotProvider>
   );
