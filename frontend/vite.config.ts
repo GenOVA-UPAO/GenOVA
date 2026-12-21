@@ -204,6 +204,11 @@ export default defineConfig(({ mode }) => {
           // React/router/query. Order matters — pnpm paths embed peer versions
           // (e.g. `@tanstack+react-query@..._react@19`), so libs go before React.
           manualChunks(id: string) {
+            // Un chunk por idioma (no uno por namespace): el idioma por defecto
+            // sobrevive en caché a deploys que no tocan textos, y los demás se
+            // bajan en una sola petición al elegirlos.
+            const locale = /\/i18n\/locales\/([^/]+)\/[^/]+\.json$/.exec(id);
+            if (locale) return `locale-${locale[1]}`;
             if (!id.includes("node_modules")) return undefined;
             return VENDOR_CHUNKS.find(([needles]) => needles.some((n) => id.includes(n)))?.[1];
           },
