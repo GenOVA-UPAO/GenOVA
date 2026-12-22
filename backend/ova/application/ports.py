@@ -25,6 +25,10 @@ class OvaLifecycleRepository(Protocol):
     def list_trashed(self, owner_id: str | None, offset: int, limit: int) -> list[Ova]:
         raise NotImplementedError
 
+    def list_trashed_before(self, cutoff: datetime, limit: int) -> list[Ova]:
+        """Las más antiguas primero: OVAs enviadas a la papelera antes de `cutoff`."""
+        raise NotImplementedError
+
     def update_metadata(self, ova_id: str, title: str, description: str | None, **metadata) -> None:
         raise NotImplementedError
 

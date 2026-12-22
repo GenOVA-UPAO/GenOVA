@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -21,6 +22,13 @@ function useTrashConfirmation() {
     setConfirmModal({ ...state, onConfirm: async () => { if (await run()) setConfirmModal(null); } });
   };
   return { confirmModal, setConfirmModal, confirmThen };
+}
+
+/** Subtítulo de la papelera: con retención automática avisa de cuándo se vacía sola. */
+function trashSubtitle(t: TFunction, retentionDays: number | null | undefined): string {
+  return retentionDays
+    ? t("ova-library:trashRetention", { count: retentionDays })
+    : t("ova-library:ovas_movidos_a_la_papelera_restauralos_o_eliminalos_definitivamente");
 }
 
 /** Hook de estado y acciones para la página de Papelera. */
@@ -108,5 +116,6 @@ export function usePapeleraPage() {
     page, handlePageChange, totalItems, totalPages, selection, confirmModal, setConfirmModal,
     handlePermanentDelete, handleBulkPermanentDelete, handleEmptyTrash, handleRestoreOva,
     handleBatchRestore, ovas, actions, isLoading, isStale: isPlaceholderData, error, refetch,
+    subtitle: trashSubtitle(t, data?.retention_days),
   };
 }

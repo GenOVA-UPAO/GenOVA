@@ -6,6 +6,7 @@ export interface OvaJobInfo {
 }
 
 export interface JobPollData {
+  ova_id?: string;
   job_id?: string;
   status?: string;
   resources?: { status: string }[];

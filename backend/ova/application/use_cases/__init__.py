@@ -17,6 +17,7 @@ from ova.application.use_cases.list_ovas import ListOvas
 from ova.application.use_cases.list_trashed_ovas import ListTrashedOvas
 from ova.application.use_cases.permanently_delete_ova import PermanentlyDeleteOva
 from ova.application.use_cases.phase_versions import PhaseVersions
+from ova.application.use_cases.purge_expired_trash import PurgeExpiredTrash
 from ova.application.use_cases.resource_feedback import FeedbackInput, ResourceFeedbackUseCase
 from ova.application.use_cases.restore_ova import RestoreOva
 from ova.application.use_cases.save_ova import SaveOva
@@ -44,6 +45,7 @@ __all__ = [
     "ListTrashedOvas",
     "PermanentlyDeleteOva",
     "PhaseVersions",
+    "PurgeExpiredTrash",
     "RestoreOva",
     "SaveOva",
     "UpdateOvaMetadata",

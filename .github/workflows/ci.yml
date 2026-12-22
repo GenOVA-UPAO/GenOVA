@@ -13,8 +13,45 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # En un PR solo corre lo que el cambio puede romper: un PR de solo backend no
+  # instala ni prueba el frontend y viceversa (los docs no corren nada). Los
+  # push a develop/main (los que despliegan) corren siempre todo. Un job
+  # saltado por `if` cuenta como superado para los checks requeridos.
+  cambios:
+    name: Detectar cambios
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.diff.outputs.backend }}
+      frontend: ${{ steps.diff.outputs.frontend }}
+    steps:
+      # En un PR el checkout es el merge commit: su primer padre es la base.
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 2 }
+
+      - id: diff
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" != "pull_request" ]; then
+            { echo "backend=true"; echo "frontend=true"; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only HEAD^1 HEAD)
+          printf '%s\n' "$files"
+          backend=false
+          frontend=false
+          if grep -qx '.github/workflows/ci.yml' <<< "$files"; then backend=true; frontend=true; fi
+          if grep -q '^backend/' <<< "$files"; then backend=true; fi
+          # Todo lo que no es backend ni documentación (frontend, tests E2E, lockfiles, configs).
+          if grep -v '^backend/' <<< "$files" | grep -vE '(\.md$|^docs/)' | grep -q .; then frontend=true; fi
+          { echo "backend=$backend"; echo "frontend=$frontend"; } >> "$GITHUB_OUTPUT"
+
   lint-frontend:
     name: Lint Frontend
+    needs: cambios
+    if: needs.cambios.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -30,6 +67,8 @@ jobs:
 
   typecheck-frontend:
     name: Typecheck Frontend (tsc)
+    needs: cambios
+    if: needs.cambios.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -45,6 +84,8 @@ jobs:
 
   lint-backend:
     name: Lint Backend
+    needs: cambios
+    if: needs.cambios.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -68,6 +109,8 @@ jobs:
 
   backend-bdd:
     name: Backend BDD (pytest-bdd)
+    needs: cambios
+    if: needs.cambios.outputs.backend == 'true'
     runs-on: ubuntu-latest
     # Postgres efímero con pgvector (mismo motor que Supabase: PG17 + extensión
     # vector). CI deja de depender de un proyecto Supabase externo por secreto.
@@ -148,6 +191,8 @@ jobs:
   # migraciones aplicadas para que también corran los tests que lo requieren.
   backend-unit:
     name: Backend unit (pytest)
+    needs: cambios
+    if: needs.cambios.outputs.backend == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -188,15 +233,14 @@ jobs:
         run: pytest tests --ignore=tests/step_defs -q -rf --tb=short
         working-directory: backend
 
-  # Caja negra automatizada: Schemathesis genera cientos de casos desde el
+  # Caja negra automatizada: Schemathesis genera miles de casos desde el
   # OpenAPI que expone FastAPI y verifica contratos (códigos, schemas, 500s).
-  # TODO: retirar continue-on-error cuando la primera pasada quede estable.
-  # Va en el paso, no en el job: con continue-on-error a nivel de job el check
-  # sale en rojo en cada commit y Render (autoDeployTrigger: checksPass) no
-  # desplegaría main. A nivel de paso el job queda en verde y el resultado sigue
-  # en el artefacto schemathesis-report.
+  # Bloquea: cualquier fallo pone el check en rojo. Qué chequeos corren y por
+  # qué se excluye alguno: backend/schemathesis.toml.
   api-contract:
     name: API contract (Schemathesis)
+    needs: cambios
+    if: needs.cambios.outputs.backend == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -260,14 +304,14 @@ jobs:
           echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
 
       - name: Run Schemathesis
-        continue-on-error: true
         # `shell: bash` añade -o pipefail: sin él, el `| tee` ocultaba los fallos.
         # Se excluye POST /api/auth/logout: con el Bearer compartido lo revoca
         # (jwt_blocklist) y el resto de operaciones solo recibe «Token revocado»
         # (401). El logout ya lo cubren las pruebas de pytest.
         shell: bash
         run: |
-          uvx --from 'schemathesis>=4,<5' schemathesis run \
+          uvx --from 'schemathesis>=4,<5' schemathesis \
+            --config-file backend/schemathesis.toml run \
             http://localhost:8000/openapi.json \
             --header "Authorization: Bearer ${{ steps.auth.outputs.token }}" \
             --max-examples 20 \
@@ -279,6 +323,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
+          retention-days: 14
           name: schemathesis-report
           path: |
             schemathesis-report.xml
@@ -286,6 +331,8 @@ jobs:
 
   frontend-unit:
     name: Frontend Unit BDD (cucumber-js)
+    needs: cambios
+    if: needs.cambios.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -301,6 +348,8 @@ jobs:
 
   frontend-vitest:
     name: Frontend Unit (vitest)
+    needs: cambios
+    if: needs.cambios.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -341,7 +390,11 @@ jobs:
   e2e:
     name: E2E BDD (playwright-bdd)
     runs-on: ubuntu-latest
-    needs: [lint-frontend, typecheck-frontend, lint-backend, backend-bdd, frontend-unit, frontend-vitest]
+    needs: [cambios, lint-frontend, typecheck-frontend, lint-backend, backend-bdd, frontend-unit, frontend-vitest]
+    # Los jobs previos pueden haberse saltado por el filtro de rutas: eso no es un fallo.
+    if: >-
+      !cancelled() && !failure()
+      && (needs.cambios.outputs.frontend == 'true' || needs.cambios.outputs.backend == 'true')
     services:
       postgres:
         image: pgvector/pgvector:pg17
@@ -418,15 +471,11 @@ jobs:
       - name: E2E BDD (Vite + backend LLM_FAKE)
         run: pnpm test:e2e
 
-      # Auditoría de accesibilidad (axe-core, WCAG 2.0 A/AA) reutilizando el
-      # mismo backend; el gate detecta violaciones serious/critical.
-      # TODO: quitar continue-on-error cuando se corrijan las violaciones que
-      # la primera pasada encontró (2026-07-08): color-contrast (marca
-      # text-accent-brand y 7 nodos más), list/listitem (gn-sidebar-nav-item
-      # directo bajo <ul> en el sidebar), button-name (1 botón icónico) y
-      # aria-input-field-name (1 select sin nombre accesible).
-      - name: A11y audit (axe-core, informativo)
-        continue-on-error: true
+      # Auditoría de accesibilidad (axe-core, WCAG 2.0/2.1 A/AA) reutilizando el
+      # mismo backend: falla ante cualquier violación serious/critical. Las de la
+      # primera pasada (2026-07-08: contraste, listas del sidebar, botón icónico y
+      # select sin nombre) ya están corregidas; 58/58 escenarios en verde.
+      - name: A11y audit (axe-core)
         run: pnpm test:a11y
 
       - name: Debug backend on failure
@@ -445,6 +494,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
+          retention-days: 14
           name: playwright-report
           path: |
             tests/playwright-report

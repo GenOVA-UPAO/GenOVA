@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import { authApi } from "@/core/auth/auth.service";
 import { authStore } from "@/core/auth/auth-store";
+import { requestWelcome } from "@/core/lib/brand-motion";
 
 import { type LoginCredentials,LoginForm } from "../components/login-form";
 import { TotpLoginStep } from "../components/totp-login-step";
@@ -43,6 +44,7 @@ export function LoginPage() {
   async function onTotpSuccess() {
     credentials.current = null;
     await authStore.revalidate();
+    requestWelcome();
     void navigate(safeReturnUrl(params.get("returnUrl")));
   }
 

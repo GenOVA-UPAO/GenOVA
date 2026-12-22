@@ -7,7 +7,9 @@ All four endpoints require auth (cookie JWT) and the mutating one is rate-limite
 `str(e)` or tokens.
 """
 
-from fastapi import APIRouter, Depends, Request, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import JSONResponse
 
 from auth.dependencies import get_current_user, require_permission
@@ -48,7 +50,11 @@ def _active_area(uc: GenerationUseCases) -> str:
         return ""
 
 
-@router.post("", summary="Encolar un trabajo de generación de OVA")
+@router.post(
+    "",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Encolar un trabajo de generación de OVA",
+)
 @limiter.limit("10/minute")
 def start_job(
     request: Request,
@@ -118,6 +124,32 @@ def find_job(
     return view.as_dict()
 
 
+# Tope de OVAs por consulta: una página de la biblioteca nunca pasa de 12-100.
+_MAX_BATCH_OVAS = 50
+
+
+@router.get("/por-ovas", summary="Consultar el último trabajo de varias OVAs")
+def find_jobs(
+    ova_ids: Annotated[list[str], Query(min_length=1, max_length=_MAX_BATCH_OVAS)],
+    current_user: User = Depends(get_current_user),
+    uc: GenerationUseCases = Depends(build_generation),
+):
+    """Como `GET /api/jobs?ova_id=` para varias OVAs en una sola petición.
+
+    La biblioteca sondeaba una petición por OVA en generación cada 4 s; ahora
+    hace una sola. Cada OVA sin trabajo propio (o con un id inválido) viene con
+    `status: "none"`, igual que en la consulta individual."""
+    jobs = []
+    for ova_id in dict.fromkeys(ova_ids):
+        parsed = _parse_uuid(ova_id)
+        try:
+            view = uc.find_job_by_ova.execute(parsed, current_user.id) if parsed else None
+        except GenerationError:
+            view = None
+        jobs.append(view.as_dict() if view is not None else _no_job(ova_id))
+    return {"jobs": jobs}
+
+
 @router.get("/{job_id}", summary="Consultar el estado de un trabajo")
 def get_job_status(
     job_id: str,
@@ -180,7 +212,11 @@ def cancel_job(
     return JSONResponse(content={"job_id": result.job_id, "status": result.status})
 
 
-@router.post("/{job_id}/resume", summary="Reanudar un trabajo interrumpido")
+@router.post(
+    "/{job_id}/resume",
+    summary="Reanudar un trabajo interrumpido",
+    responses={202: {"description": "Reanudación aceptada; sigue en segundo plano."}},
+)
 @limiter.limit("10/minute")
 def resume_job(
     request: Request,

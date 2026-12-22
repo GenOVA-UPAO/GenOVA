@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     )
     from ova.application.scorm_persist import persist_scorm_zip
     from ova.domain.editor import next_version_number, placeholder_prompt
+    from ova.infrastructure.scorm_package_cleaner import point_ova_to_package
 
     ensure_version_exists = _ensure_version_exists
     get_active_version = _get_active_version
@@ -40,6 +41,7 @@ __all__ = [
     "ova_output_dir",
     "persist_scorm_zip",
     "placeholder_prompt",
+    "point_ova_to_package",
 ]
 
 
@@ -58,6 +60,8 @@ def __getattr__(name: str) -> Any:
         from ova.application.edit_helpers import _ova_output_dir as value
     elif name == "persist_scorm_zip":
         from ova.application.scorm_persist import persist_scorm_zip as value
+    elif name == "point_ova_to_package":
+        from ova.infrastructure.scorm_package_cleaner import point_ova_to_package as value
     elif name == "next_version_number":
         from ova.domain.editor import next_version_number as value
     elif name == "placeholder_prompt":

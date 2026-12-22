@@ -18,7 +18,11 @@ RUN --mount=type=cache,id=pnpm-frontend-prod,target=/root/.local/share/pnpm/stor
 
 FROM deps AS build
 COPY . .
-RUN pnpm build
+# Precomprime una sola vez al máximo nivel: nginx sirve el .gz (gzip_static) en
+# vez de recomprimir el mismo archivo en cada petición.
+RUN pnpm build && find dist -type f -size +1k \
+      \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.svg' -o -name '*.json' \) \
+      -exec gzip -9 -k {} +
 
 FROM nginx:alpine AS prod
 COPY nginx.conf /etc/nginx/conf.d/default.conf

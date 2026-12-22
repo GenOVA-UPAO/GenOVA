@@ -93,7 +93,8 @@ def retrieve_context(
 def purge_expired(db: Session) -> int:
     """Borra los fragmentos caducados sin OVA y devuelve cuántos.
 
-    El backend lo llama al arrancar (`main._background_rag_purge`, en un hilo),
+    El backend lo llama al arrancar y luego periódicamente
+    (`main._periodic_maintenance`, en un hilo),
     así que de paso avisa si quedan fragmentos embebidos con otro modelo: tras
     cambiar de embedder hay que reindexarlos (`rag.reindex_notice`). El aviso
     solo cuenta y nunca lanza; va después de purgar para no contar lo borrado.

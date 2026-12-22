@@ -23,7 +23,13 @@ def _input(ova_id: str, fase_id: str, current_user, micro_version_id: str = "") 
 
 
 @router.get("/{ova_id}/fases/{fase_id}/bloques", summary="Extraer los bloques de una fase")
-@router.get("/{ova_id}/phases/{fase_id}/blocks", summary="Extraer los bloques de una fase (alias)")
+# Alias en inglés fuera del esquema: con la misma función repetía el operationId
+# de la ruta principal (el frontend usa `/bloques`).
+@router.get(
+    "/{ova_id}/phases/{fase_id}/blocks",
+    summary="Extraer los bloques de una fase (alias)",
+    include_in_schema=False,
+)
 def get_phase_blocks(
     ova_id: str,
     fase_id: str,

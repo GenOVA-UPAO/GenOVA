@@ -9,11 +9,13 @@ Uso:  pytest tests/test_infra_config.py -v
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 REPO = Path(__file__).resolve().parents[2]
@@ -219,13 +221,57 @@ def test_render_despliega_main_solo_si_pasan_los_checks():
 def test_ci_ningun_job_informativo_deja_el_check_en_rojo():
     # Con checksPass, Render no despliega si algún check del commit falla. Un job con
     # continue-on-error no tumba el workflow, pero su check sale en rojo igualmente:
-    # lo informativo se marca en el paso, que deja el job (y el check) en verde.
+    # si algo vuelve a ser informativo, se marca en el paso, no en el job.
     jobs = yaml.safe_load(_read(".github/workflows/ci.yml"))["jobs"]
     informativos = [name for name, job in jobs.items() if job.get("continue-on-error")]
     assert not informativos, informativos
-    pasos = jobs["api-contract"]["steps"]
-    schemathesis = next(p for p in pasos if p.get("name") == "Run Schemathesis")
-    assert schemathesis.get("continue-on-error") is True
+
+
+def test_ci_contrato_y_accesibilidad_bloquean():
+    # Schemathesis y axe-core dejaron de ser informativos: un fallo pone el check
+    # en rojo. Qué chequeos del contrato corren lo decide backend/schemathesis.toml.
+    jobs = yaml.safe_load(_read(".github/workflows/ci.yml"))["jobs"]
+    schemathesis = next(
+        p for p in jobs["api-contract"]["steps"] if p.get("name") == "Run Schemathesis"
+    )
+    assert not schemathesis.get("continue-on-error")
+    assert "--config-file backend/schemathesis.toml" in schemathesis["run"]
+    a11y = next(p for p in jobs["e2e"]["steps"] if "pnpm test:a11y" in str(p.get("run")))
+    assert not a11y.get("continue-on-error")
+
+
+def _run_change_detection(tmp_path, event: str, files: str) -> dict[str, str]:
+    jobs = yaml.safe_load(_read(".github/workflows/ci.yml"))["jobs"]
+    script = jobs["cambios"]["steps"][1]["run"].replace(
+        "files=$(git diff --name-only HEAD^1 HEAD)", 'files="$FILES"'
+    )
+    output = tmp_path / "out"
+    env = {**os.environ, "EVENT": event, "FILES": files, "GITHUB_OUTPUT": str(output)}
+    subprocess.run(["bash", "-c", script], env=env, check=True, capture_output=True, timeout=30)
+    return dict(line.split("=", 1) for line in output.read_text().split())
+
+
+@pytest.mark.parametrize(
+    ("event", "files", "esperado"),
+    [
+        ("pull_request", "backend/main.py\nreadme.md", {"backend": "true", "frontend": "false"}),
+        ("pull_request", "frontend/src/a.ts", {"backend": "false", "frontend": "true"}),
+        ("pull_request", "readme.md\ndocs/guia.md", {"backend": "false", "frontend": "false"}),
+        ("pull_request", ".github/workflows/ci.yml", {"backend": "true", "frontend": "true"}),
+        # Los push a develop/main despliegan: corren todo siempre.
+        ("push", "readme.md", {"backend": "true", "frontend": "true"}),
+    ],
+)
+def test_ci_solo_corre_lo_que_el_pr_puede_romper(tmp_path, event, files, esperado):
+    assert _run_change_detection(tmp_path, event, files) == esperado
+
+
+def test_ci_e2e_no_se_salta_porque_un_job_previo_se_salto():
+    jobs = yaml.safe_load(_read(".github/workflows/ci.yml"))["jobs"]
+    condition = jobs["e2e"]["if"]
+    assert "!cancelled()" in condition and "!failure()" in condition
+    gated = [name for name, job in jobs.items() if "needs.cambios.outputs" in str(job.get("if"))]
+    assert {"lint-backend", "backend-unit", "api-contract", "frontend-vitest", "e2e"} <= set(gated)
 
 
 # ── `pnpm dev:docker` ─────────────────────────────────────────────────────────
@@ -240,8 +286,10 @@ def test_dev_docker_renueva_el_node_modules_anonimo():
         assert "--renew-anon-volumes" in script or " -V" in script
 
 
-def test_qa_llm_real_no_corre_en_los_pr_de_dependabot():
-    data = yaml.safe_load(_read(".github/workflows/qa-llm-real.yml"))
+@pytest.mark.parametrize("workflow", ["qa-llm-real.yml", "medicion-generacion.yml"])
+def test_llm_real_no_corre_en_los_pr_de_dependabot(workflow):
+    # Los PR de Dependabot no reciben secretos: el job fallaría siempre.
+    data = yaml.safe_load(_read(f".github/workflows/{workflow}"))
     for name, job in data["jobs"].items():
         condition = str(job.get("if", ""))
         assert "dependabot[bot]" in condition and "!=" in condition, name

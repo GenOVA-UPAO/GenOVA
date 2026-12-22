@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import { authApi } from "@/core/auth/auth.service";
 import { authStore } from "@/core/auth/auth-store";
+import { requestWelcome } from "@/core/lib/brand-motion";
 
 import { accountDeletedNotice, connectError, sessionExpiredNotice } from "../lib/auth-copy";
 import { loginSchema } from "../lib/auth-schemas";
@@ -55,6 +56,7 @@ export function LoginForm({ onUnverified, onTotp }: Readonly<LoginFormProps>) {
       }
       if (result.ok) {
         await authStore.revalidate();
+        requestWelcome();
         void navigate(safeReturnUrl(params.get("returnUrl")));
         return;
       }

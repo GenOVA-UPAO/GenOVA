@@ -4,6 +4,7 @@ import structlog
 from dotenv import load_dotenv
 from fastapi import HTTPException, status
 from sqlalchemy import create_engine
+from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 from core.config import settings
@@ -89,9 +90,17 @@ def get_db():
 
 
 def commit_or_500(db: Session, op: str) -> None:
-    """Commit the current session or roll back and raise HTTP 500."""
+    """Commit the current session or roll back and raise HTTP 500.
+
+    Un `DataError` (valor que no encaja en la columna: entero fuera de rango,
+    texto demasiado largo…) es un dato inválido del cliente: se relanza para que
+    `core.http_errors.data_error_handler` responda 400 en vez de 500.
+    """
     try:
         db.commit()
+    except DataError:
+        db.rollback()
+        raise
     except Exception:
         db.rollback()
         _logger.exception("DB write falló", op=op)

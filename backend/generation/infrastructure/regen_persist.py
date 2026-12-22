@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from core.educational_metadata import metadata_from_ova
 from models import Ova
-from ova import ova_output_dir
+from ova import ova_output_dir, point_ova_to_package
 
 logger = structlog.get_logger(__name__)
 
@@ -47,8 +47,7 @@ def _build_and_persist(ova, ova_id, new_version, version_num, phases_data, db):
             f.write(zip_bytes)
 
     ova.status = "listo"
-    ova.storage_key = storage_key
-    ova.file_path = file_path
+    point_ova_to_package(db, ova, storage_key, file_path)
     ova.current_version_id = new_version.id
     db.commit()
 

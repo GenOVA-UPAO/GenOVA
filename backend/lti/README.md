@@ -29,7 +29,7 @@ En la app: **Administración → LTI** (`/admin/lti`).
 | `LTI_KEY_ID` | thumbprint RFC 7638 | `kid` de esa clave. |
 | `LTI_STATE_COOKIE_REQUIRED` | `1` | Exigir la cookie del `state` en `/lti/launch`. |
 | `LTI_SESSION_HOURS` | `8` | Vida de la sesión LTI (reproductor/selector). |
-| `LTI_PURGE_INTERVAL_HOURS` | `6` | Cada cuántas horas se borran los `state`/`nonce` caducados y los launches caducados hace más de 7 días (también al arrancar) |
+| `LTI_PURGE_INTERVAL_HOURS` | `6` | Cada cuántas horas se borran los `state`/`nonce` caducados y los launches caducados hace más de 7 días (también al arrancar). El mismo ciclo purga los chunks RAG caducados y la papelera vencida (`TRASH_RETENTION_DAYS`) |
 
 Rotar `JWT_SECRET` deja ilegible la clave guardada: se genera otra y el LMS la
 vuelve a leer del JWKS (las sesiones LTI abiertas caducan).

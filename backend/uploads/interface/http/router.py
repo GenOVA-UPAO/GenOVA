@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from auth.dependencies import get_current_user
 from core.database import get_db
+from core.openapi_errors import documented
 from models import Ova, User
 from uploads.application.dto import IncomingFile
 from uploads.container import UploadsUseCases, build_uploads, run_background_ingestion
@@ -44,7 +45,10 @@ def uploads_health() -> dict[str, str]:
 
 
 @router.get(
-    "/temp", tags=["Documentos y RAG"], summary="Listar los documentos temporales subidos"
+    "/temp",
+    tags=["Documentos y RAG"],
+    summary="Listar los documentos temporales subidos",
+    responses=documented(404),
 )
 def list_temp_uploads(
     ova_id: uuid.UUID | None = _OVA_SCOPE,
@@ -61,7 +65,12 @@ def list_temp_uploads(
 # E/S síncrona (transacciones con SELECT ... FOR UPDATE, escritura a disco de
 # hasta 20 MB por archivo); en el event loop congelaba los demás endpoints
 # async, incluido el SSE de progreso de los jobs.
-@router.post("/temp", tags=["Documentos y RAG"], summary="Subir documentos temporales")
+@router.post(
+    "/temp",
+    tags=["Documentos y RAG"],
+    summary="Subir documentos temporales",
+    responses=documented(404),
+)
 def upload_temp_files(
     background: BackgroundTasks,
     files: list[UploadFile] = File(default=[]),

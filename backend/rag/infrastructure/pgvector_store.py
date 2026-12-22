@@ -12,6 +12,7 @@ Fusion (rag.domain.fusion, lógica pura). Cada rama falla independientemente a
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
@@ -196,6 +197,40 @@ def purge_expired(db: Session) -> int:
     result = db.execute(stmt)
     db.commit()
     return result.rowcount or 0
+
+
+def known_embeddings(
+    db: Session, *, user_id: UUID | str, embedding_model: str, contents: Sequence[str]
+) -> dict[str, list[float]]:
+    """Vectores ya calculados por este usuario y este modelo para esos textos exactos.
+
+    Subir el mismo documento para varios OVAs volvía a embeber cada fragmento:
+    con el mismo texto y el mismo modelo el vector es el mismo. Solo se buscan
+    los fragmentos del propio usuario. Se toma la fila de menor `chunk_index`:
+    la fila extra del vector multimodal repite el texto del primer fragmento
+    con otro vector, pero siempre va al final de su subida.
+    """
+    if not contents:
+        return {}
+    stmt = text(
+        """
+        SELECT DISTINCT ON (content) content, embedding::text AS embedding
+        FROM rag_chunks
+        WHERE user_id = CAST(:user_id AS UUID)
+          AND embedding_model = :model
+          AND content IN :contents
+        ORDER BY content, chunk_index
+        """
+    ).bindparams(bindparam("contents", expanding=True))
+    try:
+        rows = db.execute(
+            stmt, {"user_id": str(user_id), "model": embedding_model, "contents": list(contents)}
+        ).all()
+    except Exception:
+        # Sin rollback la transacción abortada haría fallar el INSERT posterior.
+        db.rollback()
+        raise
+    return {content: json.loads(vector) for content, vector in rows}
 
 
 def chunks_for_upload(db: Session, upload_id: str, *, user_id: str) -> list[dict]:
@@ -407,3 +442,10 @@ class PgVectorChunkStore:
 
     def chunks_for_upload(self, upload_id: str, *, user_id: str) -> list[dict]:
         return chunks_for_upload(self._db, upload_id, user_id=user_id)
+
+    def known_embeddings(
+        self, *, user_id: UUID | str, embedding_model: str, contents: Sequence[str]
+    ) -> dict[str, list[float]]:
+        return known_embeddings(
+            self._db, user_id=user_id, embedding_model=embedding_model, contents=contents
+        )

@@ -304,3 +304,6 @@ tests/load/jmeter-report-*/
 backend/tests/visual-output/
 tests/.ova-rendered/
 tests/playwright-report-templates/
+
+# Caché local de Schemathesis (contrato de la API)
+.schemathesis/

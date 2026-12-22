@@ -67,7 +67,16 @@ import "@/core/i18n/config";
 
 import { cleanup } from "@testing-library/react";
 import i18n from "i18next";
-import { afterEach, beforeEach } from "vitest";
+import { afterEach, beforeAll, beforeEach } from "vitest";
+
+import { loadLanguage } from "@/core/i18n/config";
+import { SUPPORTED_LANGUAGES } from "@/core/i18n/languages";
+
+// En la app los idiomas se descargan al elegirlos; los tests cambian de idioma
+// con i18n.changeLanguage directamente, así que se dejan todos cargados.
+beforeAll(async () => {
+  await Promise.all(SUPPORTED_LANGUAGES.map(loadLanguage));
+});
 
 // Los asserts existentes están en español: cada test arranca en español.
 beforeEach(async () => {

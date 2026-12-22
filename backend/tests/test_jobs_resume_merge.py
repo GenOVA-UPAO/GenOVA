@@ -40,7 +40,7 @@ def db(monkeypatch):
         )
     scorms: list[list[dict]] = []
     monkeypatch.setattr(
-        jobs_resume_merge, "_persist_scorm", lambda _ova, _t, phases, _u: scorms.append(phases)
+        jobs_resume_merge, "_persist_scorm", lambda _db, _ova, _t, phases, _u: scorms.append(phases)
     )
     session = sessionmaker(bind=engine)()
     session.scorms = scorms

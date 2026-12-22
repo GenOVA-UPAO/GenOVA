@@ -2,7 +2,7 @@ name: Keep Supabase Alive
 
 on:
   schedule:
-    - cron: '0 12 * * *'  # Daily at noon UTC (well within 7-day pause window)
+    - cron: '0 12 */3 * *'  # Cada 3 días a mediodía UTC: holgado frente a la pausa de 7 días
   workflow_dispatch:        # Manual trigger from GitHub UI
 
 jobs:

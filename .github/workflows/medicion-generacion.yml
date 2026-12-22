@@ -31,6 +31,9 @@ concurrency:
 jobs:
   medicion:
     name: Medición (LLM real)
+    # Los PR de Dependabot no reciben secretos: la medición fallaría siempre tras
+    # levantar Postgres y el backend (misma guarda que qa-llm-real.yml).
+    if: github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     services:
@@ -117,6 +120,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
+          retention-days: 14
           name: medicion-generacion
           path: |
             medicion-out

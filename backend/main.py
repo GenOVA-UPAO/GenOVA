@@ -29,6 +29,7 @@ from core.http_middleware import ProcessTimeMiddleware, SecurityHeadersMiddlewar
 from core.input_guardrail import set_input_guardrail
 from core.logging_setup import RequestContextMiddleware, configure_logging
 from core.metrics import setup_metrics
+from core.openapi_errors import install_error_responses
 from core.openapi_ids import generate_operation_id
 from core.openapi_tags import OPENAPI_TAGS
 from core.rate_limit import limiter
@@ -116,15 +117,34 @@ def _lti_purge_once() -> None:
         logger.exception("LTI cleanup failed (continuing).")
 
 
-async def _periodic_lti_purge() -> None:
-    # Al arrancar y luego cada LTI_PURGE_INTERVAL_HOURS (6 por defecto): los states
-    # y launches crecen con cada lanzamiento desde el LMS.
+def _ova_retention_once() -> None:
+    try:
+        from sqlalchemy.orm import Session
+
+        from ova.container import prune_version_history, purge_expired_trash
+
+        with Session(engine) as session:
+            removed = purge_expired_trash(session)
+            if removed:
+                logger.info("OVAs caducadas en la papelera purgadas", count=removed)
+            pruned = prune_version_history(session)
+            if pruned:
+                logger.info("Versiones antiguas de OVAs podadas", count=pruned)
+    except Exception:
+        logger.exception("OVA retention cleanup failed (continuing).")
+
+
+async def _periodic_maintenance() -> None:
+    # Al arrancar y luego cada LTI_PURGE_INTERVAL_HOURS (6 por defecto). Antes los
+    # chunks RAG caducados solo se purgaban al arrancar, y la papelera y el
+    # historial de versiones nunca: entre deploys crecían sin límite. Los states/launches LTI crecen con cada lanzamiento.
     try:
         hours = max(0.1, float(os.getenv("LTI_PURGE_INTERVAL_HOURS", "6")))
     except ValueError:
         hours = 6.0
     while True:
-        await asyncio.to_thread(_lti_purge_once)
+        for purge in (_lti_purge_once, _background_rag_purge, _ova_retention_once):
+            await asyncio.to_thread(purge)
         await asyncio.sleep(hours * 3600)
 
 
@@ -173,14 +193,13 @@ async def lifespan(_: FastAPI):
     from generation.infrastructure.late_video import install_late_video
 
     install_late_video()
-    asyncio.create_task(asyncio.to_thread(_background_rag_purge))
     asyncio.create_task(asyncio.to_thread(_background_auth_purge))
     asyncio.create_task(asyncio.to_thread(_background_regen_recovery))
     asyncio.create_task(asyncio.to_thread(_background_late_video_recovery))
     asyncio.create_task(asyncio.to_thread(_background_catalog_refresh))
-    lti_purge = asyncio.create_task(_periodic_lti_purge())
+    maintenance = asyncio.create_task(_periodic_maintenance())
     yield
-    lti_purge.cancel()
+    maintenance.cancel()
 
 
 app = FastAPI(
@@ -341,3 +360,6 @@ app.include_router(ova_router, prefix="/api/ova", include_in_schema=False)
 app.include_router(editor_router, prefix="/api/ova", include_in_schema=False)
 app.include_router(ova_jobs_router, prefix="/api/ova/jobs", include_in_schema=False)
 app.include_router(ova_jobs_stream_router, prefix="/api/ova/jobs", include_in_schema=False)
+
+# 400/401/403/404/409 comunes en el contrato OpenAPI (ver core/openapi_errors.py).
+install_error_responses(app)

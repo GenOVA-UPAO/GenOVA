@@ -204,6 +204,11 @@ export default defineConfig(({ mode }) => {
           // React/router/query. Order matters — pnpm paths embed peer versions
           // (e.g. `@tanstack+react-query@..._react@19`), so libs go before React.
           manualChunks(id: string) {
+            // Un chunk por idioma (no uno por namespace): el idioma por defecto
+            // sobrevive en caché a deploys que no tocan textos, y los demás se
+            // bajan en una sola petición al elegirlos.
+            const locale = /\/i18n\/locales\/([^/]+)\/[^/]+\.json$/.exec(id);
+            if (locale) return `locale-${locale[1]}`;
             if (!id.includes("node_modules")) return undefined;
             return VENDOR_CHUNKS.find(([needles]) => needles.some((n) => id.includes(n)))?.[1];
           },
@@ -222,6 +227,13 @@ export default defineConfig(({ mode }) => {
       // Por defecto vitest abre un worker por núcleo (11 en un equipo de 12 hilos), cada
       // uno con su jsdom: en PCs de 8 GB el pre-push se quedaba sin memoria. CI no cambia.
       maxWorkers: process.env.CI ? undefined : 4,
+      // Un contexto VM por archivo en vez de un jsdom nuevo por archivo: la suite
+      // pasó de ~75 s a ~29 s en 4 núcleos. Los contextos VM pierden memoria, así
+      // que cada worker se recicla al llegar a 300 MB (pico total ~1,9 GB frente a
+      // ~1,2 GB antes; sin tope llegaba a 5 GB). vmForks recicla más barato que
+      // vmThreads: el proceso termina y el SO recupera la memoria.
+      pool: "vmForks",
+      vmMemoryLimit: "300MB",
     },
   };
 });

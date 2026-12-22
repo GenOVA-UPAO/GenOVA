@@ -23,6 +23,7 @@ from auth.interface.http.session_router import router as session_router
 from auth.interface.http.totp_login_router import router as totp_login_router
 from auth.interface.http.totp_router import router as totp_router
 from auth.interface.http.verify_router import router as verify_router
+from core.openapi_errors import documented
 from core.rate_limit import limiter
 from core.security import PASSWORD_MAX_LENGTH
 
@@ -37,7 +38,10 @@ class LoginRequest(BaseModel):
 
 
 @router.post(
-    "/login", tags=["Autenticación"], summary="Iniciar sesión y recibir la cookie de sesión"
+    "/login",
+    tags=["Autenticación"],
+    summary="Iniciar sesión y recibir la cookie de sesión",
+    responses=documented(401, 403),
 )
 @limiter.limit("10/minute")
 def login(

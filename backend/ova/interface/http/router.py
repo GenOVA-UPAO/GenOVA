@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictInt
 from sqlalchemy.orm import Session
 
 from auth.dependencies import get_current_user, require_permission
@@ -38,14 +38,15 @@ def list_llm_options(_: User = Depends(get_current_user)) -> dict[str, list[dict
 
 class PhaseInput(BaseModel):
     type: str
-    order: int
+    order: StrictInt
     content: str
     # Optional human-readable title used for the SCORM nav entry. When several
     # phases share the same `type` (e.g. 3 ENGAGE resources) the default
     # `phase_label` collides, so the caller passes a per-resource label.
     title: str | None = None
     # Numeric resource type (1-10) within the phase, used for regeneration.
-    resource_type_id: int | None = None
+    # Estricto: en modo laxo pydantic aceptaba `false` como 0.
+    resource_type_id: StrictInt | None = None
 
 
 class SaveOvaRequest(BaseModel):

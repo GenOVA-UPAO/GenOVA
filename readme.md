@@ -633,18 +633,21 @@ GET /api/uploads/health
 
 Push o PR a `develop` / `main` dispara el pipeline en `.github/workflows/ci.yml`.
 Los jobs de lint, typecheck, tests y auditoría corren en paralelo; `e2e` espera
-a lint/typecheck/BDD/unitarios (no a `api-contract` ni `security-audit`):
+a lint/typecheck/BDD/unitarios (no a `api-contract` ni `security-audit`). En un
+PR, el job `cambios` salta lo que el diff no puede romper (solo backend → sin
+jobs de frontend; solo frontend → sin jobs de backend; solo docs → nada salvo la
+auditoría). Los push a `develop`/`main` corren siempre todo:
 
 ```
 lint-frontend (pnpm lint) ──────────────┐
 typecheck-frontend (pnpm typecheck) ────┤
 lint-backend (ruff + import-linter      │
   + tamaño de módulos) ─────────────────┼──→ e2e (playwright-bdd, LLM_FAKE=1;
-backend-bdd (pytest-bdd, coverage) ─────┤     al final, a11y informativo)
+backend-bdd (pytest-bdd, coverage) ─────┤     al final, a11y axe-core bloqueante)
 frontend-unit (cucumber-js BDD) ────────┤
 frontend-vitest (pnpm test:vitest) ─────┘
 
-api-contract (Schemathesis, informativo: continue-on-error en el paso)
+api-contract (Schemathesis, bloqueante; chequeos en backend/schemathesis.toml)
 security-audit (pnpm audit --prod + pip-audit)
 ```
 

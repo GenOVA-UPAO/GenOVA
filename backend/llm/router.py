@@ -22,6 +22,7 @@ from llm.clients.clients import (
     openrouter_client,
     traced_openai,
 )
+from llm.usage_log import log_usage
 from llm.utils.llm_helpers import (
     _RECOVERABLE_ERRORS,
     _SEED_FALLBACK_CHAIN,
@@ -147,6 +148,7 @@ def _provider_chat_once(
 ) -> tuple[str, str | None]:
     # La clave propia del usuario, si la hay, va primero; si no, la de plataforma.
     key = key or _get_provider_key(provider)
+    started = time.monotonic()
     if provider == "groq":
         opts = {**({"api_key": key} if key else {}), **({"timeout": timeout} if timeout else {})}
         client = groq_client.with_options(**opts) if opts else groq_client
@@ -179,6 +181,7 @@ def _provider_chat_once(
         r = client.chat.completions.create(
             model=model_id, messages=msgs, max_tokens=max_tokens, **call_extra, **_ls_extra(client)
         )
+    log_usage(provider, model_id, r, time.monotonic() - started)
     choice = r.choices[0] if r.choices else None
     content = (choice.message.content if choice and choice.message else None) or None
     if not content or not content.strip():

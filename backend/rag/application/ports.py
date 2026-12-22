@@ -61,6 +61,12 @@ class ChunkStorePort(Protocol):
     def chunks_for_upload(self, upload_id: str, *, user_id: str) -> list[dict]:
         raise NotImplementedError
 
+    def known_embeddings(
+        self, *, user_id: UUID | str, embedding_model: str, contents: Sequence[str]
+    ) -> dict[str, list[float]]:
+        """Vectores ya guardados por el usuario con ese modelo, por texto exacto."""
+        raise NotImplementedError
+
 
 class ReindexStorePort(Protocol):
     """Lectura y reescritura de vectores para reindexar tras cambiar de embedder."""
